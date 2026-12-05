@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Redirect } from 'expo-router';
 import { authMessage, useSession } from '@/auth';
 import { demoMode } from '@/firebase';
-import { Body, Button, Card, Field, Loading, Notice, Page, SectionTitle } from '@/ui';
+import { Button, Card, Field, Loading, Notice, Page, SectionTitle } from '@/ui';
 
 export default function LoginScreen() {
   const session = useSession();
@@ -23,6 +24,8 @@ export default function LoginScreen() {
     }
   }
 
+  if (session.state === 'client') return <Redirect href="/inbox" />;
+
   return <Page label="INSIGHT / Client workspace" title="Get your books in order."
     subtitle="Capture bank alerts and receipts, then review what goes to your accountant." footerSafe>
     {session.state === 'loading' ? <Loading label="Checking your session…" /> : null}
@@ -36,8 +39,6 @@ export default function LoginScreen() {
       <Button label="Sign in" onPress={() => void login()} disabled={!email.trim() || !password} busy={busy} />
       {demoMode ? <Button label="Use demo client" onPress={() => void login(true)} disabled={busy} variant="secondary" /> : null}
     </Card> : null}
-    {session.state === 'client' ? <Card><SectionTitle>{session.name}</SectionTitle><Body>You’re signed in.</Body>
-      <Button label="Sign out" onPress={() => void session.logout()} variant="secondary" /></Card> : null}
     {session.state === 'blocked' || session.state === 'error' ? <Card>
       <Notice tone="warning">{session.message}</Notice>
       {session.state === 'error' ? <Button label="Retry" onPress={session.retry} /> : null}

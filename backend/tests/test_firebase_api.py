@@ -72,6 +72,10 @@ def test_client_can_correct_confirm_and_reject_own_entries(api):
     assert api.patch(path, headers=headers, json={'action': 'confirm', 'fields': {}}).status_code == 422
     fields = {field: entry[field] for field in ('date', 'time', 'amount', 'currency', 'direction', 'merchant', 'category')}
     fields['amount'] = '14.25'
+    saved = api.patch(path, headers=headers, json={'action': 'save', 'fields': fields})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()['confidence']['category'] == entry['confidence']['category']
+    assert saved.json()['confidence']['amount'] == 1
     result = api.patch(path, headers=headers, json={'action': 'confirm', 'fields': fields})
     assert result.status_code == 200, result.text
     assert result.json()['status'] == 'confirmed' and result.json()['amount'] == '14.25'

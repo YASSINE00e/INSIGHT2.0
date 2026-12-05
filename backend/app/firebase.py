@@ -108,9 +108,12 @@ class Firebase:
             updates = {}
             if payload.fields and payload.action != 'reject':
                 updates = payload.fields.model_dump()
-                # Reviewed, non-empty fields have been verified by the client.
-                updates['confidence'] = Confidence(**{field: 1 if value is not None else 0
-                                                      for field, value in updates.items()})
+                # An incomplete save doesn't verify unchanged extracted values.
+                updates['confidence'] = Confidence(**{
+                    field: 0 if value is None else 1 if payload.action == 'confirm' or value != getattr(current, field)
+                    else getattr(current.confidence, field)
+                    for field, value in updates.items()
+                })
             status = {'confirm': 'confirmed', 'reject': 'rejected'}.get(
                 payload.action, 'flagged' if current.status == 'flagged' else 'pending_client')
             updated = current.model_copy(update={**updates, 'status': status, 'updated_at': datetime.now(UTC)})

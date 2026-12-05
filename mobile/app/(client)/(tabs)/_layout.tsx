@@ -17,6 +17,7 @@ export default function ClientTabs() {
     tabBarIcon: ({ color: tint }) => <Text aria-hidden style={[styles.mark, { color: tint }]}>{tabs[route.name]?.mark}</Text>,
   })}>
     <Tabs.Screen name="inbox" />
+    <Tabs.Screen name="upload" />
   </Tabs>;
 }
 

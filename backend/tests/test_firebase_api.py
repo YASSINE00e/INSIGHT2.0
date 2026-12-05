@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.seed import DEMO_PASSWORD, seed
+from app.seed import DEMO_PASSWORD, seed, seed_accountant_fixtures
 from test_processing import REPORT, SMS, llm_config, receipt
 
 pytestmark = pytest.mark.skipif(os.getenv('INSIGHT_TEST_FIREBASE') != '1', reason='Run with Firebase emulators')
@@ -98,3 +98,51 @@ def test_acknowledge_published_summary_is_idempotent(api):
     assert api.post(path, headers=headers).status_code == 204
     assert ref.get().get('readAt') == first
     assert api.post('/summaries/missing/read', headers=headers).status_code == 404
+
+
+def test_review_checks_role_link_and_revision_and_updates_the_client_inbox(api):
+    repo = api.app.state.firebase
+    seed_accountant_fixtures(repo)
+    accountant, client = token('accountant@insight.test'), token('client@insight.test')
+    clients_route = '/accountant/clients'
+    before = api.get(clients_route, headers=accountant).json()
+    assert before == [{'id': 'demo-client', 'displayName': 'Demo Client', 'counts': {'pending': 3, 'flagged': 1, 'approved': 10}}]
+    assert api.get(clients_route, headers=client).status_code == 403
+    prefix = clients_route + '/demo-client/submissions/'
+    approve = {'action': 'approve', 'expectedRevision': 1}
+    approve_route = prefix + 'demo-submission-11/decision'
+    assert api.post(approve_route, headers=accountant, json=approve | {'expectedRevision': 2}).status_code == 409
+    response = api.post(approve_route, headers=accountant, json=approve)
+    assert response.status_code == 200 and response.json()['status'] == 'approved'
+    assert api.post(approve_route, headers=accountant, json=approve).status_code == 409
+    flag_route = prefix + 'demo-submission-12/decision'
+    flag = {'action': 'flag', 'expectedRevision': 1, 'reason': 'missing', 'comment': 'Please attach proof of payment.'}
+    assert api.post(flag_route, headers=accountant, json=flag | {'comment': ''}).status_code == 422
+    assert api.post(flag_route, headers=client, json=flag).status_code == 403
+    assert api.post(flag_route.replace('demo-client', 'unlinked'), headers=accountant, json=flag).status_code == 403
+    flagged = api.post(flag_route, headers=accountant, json=flag)
+    assert flagged.status_code == 200 and flagged.json()['flagReason'] == 'missing'
+    own_draft = repo.transactions('demo-client').document('demo-submission-12').get().to_dict()
+    assert (own_draft['status'], own_draft['accountantComment']) == ('flagged', flag['comment'])
+    events = [row.to_dict() for row in repo.db.collection('users/demo-client/notifications').stream()]
+    assert any(row['kind'] == 'transaction_flagged' and row['entityId'] == 'demo-submission-12' for row in events)
+    counts = api.get(clients_route, headers=accountant).json()[0]['counts']
+    assert counts == {'pending': 1, 'flagged': 2, 'approved': 11}
+
+
+def test_linked_accountant_can_publish_an_editable_summary(api):
+    repo = api.app.state.firebase
+    accountant, client = token('accountant@insight.test'), token('client@insight.test')
+    payload = {'clientId': 'demo-client', 'period': REPORT['period'], 'text': 'Edited November summary.',
+               'feedback': 'Keep transport receipts for next month.'}
+    assert api.post('/summaries', headers=client, json=payload).status_code == 403
+    assert api.post('/summaries', headers=accountant, json=payload | {'clientId': 'unlinked'}).status_code == 403
+    assert api.post('/summaries', headers=accountant, json=payload | {'text': ' '}).status_code == 422
+    published = api.post('/summaries', headers=accountant, json=payload)
+    assert published.status_code == 201
+    summary = published.json()
+    assert summary['text'] == payload['text'] and summary['accountantId'] == 'demo-accountant'
+    record = repo.db.document(f'clients/demo-client/summaries/{summary["id"]}').get().to_dict()
+    assert record['period'] == payload['period'] and record['readAt'] is None
+    events = [row.to_dict() for row in repo.db.collection('users/demo-client/notifications').stream()]
+    assert any(row['kind'] == 'summary_published' and row['entityId'] == summary['id'] for row in events)

@@ -16,11 +16,12 @@ from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 
 from .config import Settings
-from .firebase import DraftLocked, Firebase
+from .firebase import DraftLocked, Firebase, LinkDenied
 from .llm import LLM
 from .models import (
-    Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, SmsInput, SmsResult,
-    SmsSource, SummaryDraft, SummaryRequest, Transaction, UploadSource, User,
+    Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkedClient, ReviewDecision,
+    ReviewResult, SmsInput, SmsResult, SmsSource, Summary, SummaryDraft, SummaryPublish, SummaryRequest,
+    Transaction, UploadSource, User,
 )
 from .normalization import duplicate_key
 from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
@@ -113,6 +114,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for error in (FirebaseError, GoogleAPIError, GoogleAuthError):
         app.add_exception_handler(error, service_error)
 
+    @app.exception_handler(LinkDenied)
+    async def link_denied(request, exc):
+        return JSONResponse(status_code=403, content={'detail': 'You do not have access to this client.'})
+
     @app.get('/health')
     def health():
         return {'status': 'ok'}
@@ -155,6 +160,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not link or not link.active or link.accountant_id != user.id or link.client_id != payload.client_id:
             raise HTTPException(403, 'You do not have access to draft a summary for this client.')
         return draft_summary(payload, llm)
+
+    @app.get('/accountant/clients', response_model=list[LinkedClient])
+    def clients(user: Annotated[User, Depends(accountant_only)], repo: Repo):
+        return repo.linked_clients(user.id)
+
+    @app.post('/accountant/clients/{client_id}/submissions/{entry_id}/decision', response_model=ReviewResult)
+    def review(client_id: Identifier, entry_id: Identifier, decision: ReviewDecision,
+               user: Annotated[User, Depends(accountant_only)], repo: Repo):
+        try:
+            result = repo.review(client_id, user.id, entry_id, decision)
+        except DraftLocked as exc:
+            raise HTTPException(409, 'This revision has changed or has already been reviewed.') from exc
+        if result is None:
+            raise HTTPException(404, 'Submission not found.')
+        return result
+
+    @app.post('/summaries', response_model=Summary, status_code=201)
+    def publish(payload: SummaryPublish, user: Annotated[User, Depends(accountant_only)], repo: Repo):
+        return repo.publish_summary(user.id, payload)
 
     @app.patch('/transactions/{entry_id}', response_model=Transaction)
     def update_entry(entry_id: Identifier, payload: DraftUpdate, user: Annotated[User, Depends(client_only)], repo: Repo):

@@ -10,6 +10,8 @@ Currency = Literal['TND', 'EUR', 'USD']
 Category = Literal['food', 'transport', 'utilities', 'supplies', 'other']
 Direction = Literal['expense', 'income']
 Status = Literal['pending_client', 'confirmed', 'sent', 'approved', 'flagged', 'rejected']
+ReviewStatus = Literal['sent', 'approved', 'flagged']
+FlagReason = Literal['wrong', 'missing']
 Score = Annotated[float, Field(ge=0, le=1)]
 Identifier = Annotated[str, StringConstraints(pattern=r'^[A-Za-z0-9_-]{1,128}$')]
 MinorUnits = Annotated[int, Field(strict=True, ge=0, le=10**14)]
@@ -79,6 +81,42 @@ class DraftUpdate(Contract):
             if missing := [key for key in required if getattr(self.fields, key) is None]:
                 raise ValueError(f'Complete these fields before confirming: {", ".join(missing)}')
         return self
+
+
+class ReviewCounts(Contract):
+    pending: int = 0
+    flagged: int = 0
+    approved: int = 0
+
+
+class LinkedClient(Contract):
+    id: str
+    display_name: str
+    counts: ReviewCounts
+
+
+class ReviewDecision(Contract):
+    action: Literal['approve', 'flag']
+    expected_revision: Annotated[int, Field(strict=True, ge=1)]
+    reason: FlagReason | None = None
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)] | None = None
+
+    @model_validator(mode='after')
+    def check_flag(self):
+        if self.action == 'flag' and (not self.reason or not self.comment):
+            raise ValueError('Add a reason and a comment when requesting a correction')
+        if self.action == 'approve' and (self.reason is not None or self.comment is not None):
+            raise ValueError('An approval cannot include a correction request')
+        return self
+
+
+class ReviewResult(Contract):
+    id: str
+    status: ReviewStatus
+    revision: int
+    accountant_comment: str | None = None
+    flag_reason: FlagReason | None = None
+    updated_at: datetime
 
 
 class SmsSource(Contract):
@@ -167,11 +205,19 @@ class SummaryRequest(Contract):
         return self
 
 
-class SummaryDraft(Contract):
+class SummaryContent(Contract):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
     feedback: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
+
+
+class SummaryDraft(SummaryContent):
     generator: Literal['llm', 'template']
     warnings: list[str] = Field(default_factory=list)
+
+
+class SummaryPublish(SummaryContent):
+    client_id: Identifier
+    period: Period
 
 
 class Summary(Contract):

@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /clients/{clientId}/documents/{documentId}/original {
+      // The backend uploads validated originals. No public or listing access.
+      allow get: if request.auth != null && request.auth.uid == clientId &&
+        firestore.get(/databases/(default)/documents/users/$(clientId)).data.role == 'client';
+    }
+  }
+}

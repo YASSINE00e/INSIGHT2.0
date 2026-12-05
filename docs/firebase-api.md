@@ -45,7 +45,10 @@ English messages and their expected parsed fields.
 | `POST /sms/parse` | Client | `201`, `{ transaction, warnings }`. Accepts `{ "text": "..." }` with 3–2,000 characters. |
 | `POST /documents/process` | Client | `201`, `{ document, transactions, warnings }`. Accepts multipart field `file`. |
 | `PATCH /transactions/{entryId}` | Owner client | `200` with the updated draft. Accepts `{ action, fields }` for `save` or `confirm`, or `{ "action": "reject" }`. |
-| `POST /summaries/draft` | Linked accountant | `200`, `{ text, feedback, generator, warnings }`. Draft only; publishing comes in Step 5. |
+| `GET /accountant/clients` | Accountant | `200`, linked client names and counts of pending, flagged, and approved submissions. |
+| `POST /accountant/clients/{clientId}/submissions/{entryId}/decision` | Linked accountant | `200`, updated review metadata. Takes `action` (`approve` or `flag`) and `expectedRevision`; `flag` also takes `reason` (`wrong` or `missing`) and `comment`. `409` means the revision is stale or no longer pending. |
+| `POST /summaries/draft` | Linked accountant | `200`, `{ text, feedback, generator, warnings }`. Draft only. |
+| `POST /summaries` | Linked accountant | `201`, the published summary. Takes `{ clientId, period, text, feedback }`. |
 | `POST /summaries/{summaryId}/read` | Owner client | `204`. Records when the summary was first marked read. |
 
 The API creates `pending_client` drafts under the authenticated client's ID.
@@ -87,6 +90,10 @@ Summary example (as a linked accountant):
 The accountant app will supply these aggregates after locally decrypting and
 filtering approved revisions. The server validates aggregate structure and
 authorization; it does not independently derive financial totals from ciphertext.
+
+Review flags update the client-facing draft and record a notification event in
+the same Firestore transaction. Publishing a summary records a separate event.
+These records are visible in-app; delivery via OS push is wired in Step 5.
 
 ## Optional structured LLM
 

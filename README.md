@@ -85,11 +85,32 @@ Use **SMS → Sample 1** or **Upload** to capture an entry, then edit it and con
 from the inbox. The [Expo client guide](docs/mobile.md) covers Android automatic
 SMS capture, optional feedback fixtures, and device setup.
 
+## Accountant app — React and Vite
+
+With Firebase running, seed synthetic submissions from `backend/`:
+
+```sh
+uv run --locked python -m app.seed --accountant-fixtures
+```
+
+In another terminal from the repo root:
+
+```sh
+cd web
+test -e .env || cp .env.example .env
+npm ci
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) and select **Use demo accountant**.
+The [accountant guide](docs/accountant.md) walks through the review queue,
+approved-only charts, and sending an edited summary to the Expo client.
+
 ## Build milestones
 
 1. Architecture and monorepo scaffold.
 2. Firebase rules and FastAPI: OCR extraction, SMS parsing, and summary drafting.
-3. **Expo client app** — capture, validation, and accountant correspondence.
-4. Accountant web app, approved-data charts, and summary editor.
+3. Expo client app: capture, validation, and accountant correspondence.
+4. **Accountant web app** — linked clients, review queue, approved-data charts, and summary editor.
 5. Encrypted handoff, correction loop, and notifications.
 6. Synthetic demo seed, walkthrough, and `v1.0.0` release.

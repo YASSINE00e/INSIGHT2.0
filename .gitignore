@@ -34,6 +34,9 @@ ui-debug*.log
 node_modules/
 .expo/
 .vite/
+/mobile/android/
+/mobile/ios/
+/mobile/expo-env.d.ts
 dist/
 coverage/
 *.tsbuildinfo

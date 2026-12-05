@@ -18,30 +18,61 @@ Firebase provides Auth, Firestore, Storage, and messaging infrastructure. See
 [the architecture](docs/architecture.md) for the workflow, data contracts, access
 rules, and encryption design.
 
-## Local setup — Step 1
+## Local setup — Firebase and API
 
-This milestone is the repository scaffold. There are no dependencies to install
-or services to start yet. From the repository root, initialize the local config
-files (existing files are preserved):
+Install Node.js 22 or 24, Java 21+, the [Firebase CLI](https://firebase.google.com/docs/cli),
+[uv](https://docs.astral.sh/uv/), Tesseract with English and French data, and
+Poppler. On Debian/Ubuntu, the OCR packages are
+`tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra poppler-utils`; on macOS,
+Homebrew provides `tesseract tesseract-lang poppler`. Verify with
+`java -version`, `tesseract --list-langs`, and `pdftoppm -v`.
+
+From the repo root, install dependencies and start the emulators:
 
 ```sh
-for dir in . backend mobile web; do
-  if [ ! -e "$dir/.env" ]; then cp "$dir/.env.example" "$dir/.env"; fi
-done
-git check-ignore .env backend/.env mobile/.env web/.env
-git diff --check
+npm install -g firebase-tools
+npm ci
+test -e backend/.env || cp backend/.env.example backend/.env
+npm run emulators
 ```
 
-The examples target the Firebase Emulator Suite (`demo-insight`). No Firebase
-account or LLM key is needed to check this scaffold. Later steps will add the
-emulator and app startup commands. When the apps are wired up, `EXPO_PUBLIC_*`
-and `VITE_*` values will be bundled into the apps; LLM credentials and key
-material belong in server-only configuration.
+In a second terminal, from the repo root:
+
+```sh
+cd backend
+uv sync --locked --python 3.12
+uv run --locked python -m app.seed
+uv run --locked uvicorn app.main:create_app --factory --reload
+```
+
+Open [FastAPI Swagger UI](http://127.0.0.1:8000/docs) or check
+`curl -fsS http://127.0.0.1:8000/health`. The seed creates `client@insight.test`
+and `accountant@insight.test`, both with the public, emulator-only password
+`insight-local-demo`. Re-seed when you restart a fresh emulator session. See
+[Step 2 API setup](docs/firebase-api.md) for an authenticated SMS example,
+the request contracts, OCR limits, and model configuration.
+
+The default `demo-insight` project needs no Firebase or LLM account. Only the
+backend reads `LLM_API_KEY`. `EXPO_PUBLIC_*` and `VITE_*` values will be bundled
+into their respective apps; don't put secrets there.
+
+### Verify Step 2
+
+Stop the running emulators first so each suite can start its own instance. From
+the repo root:
+
+```sh
+npm run test:rules
+npm run test:api
+```
+
+For parser, OCR, and model-adapter tests without Firebase, run
+`cd backend && uv run --locked pytest` in a separate shell.
 
 ## Build milestones
 
-1. **Architecture and monorepo scaffold** — this milestone.
-2. Firebase rules and FastAPI: OCR extraction, SMS parsing, and summary drafting.
+1. Architecture and monorepo scaffold.
+2. **Firebase rules and FastAPI** — OCR extraction, SMS parsing, and summary drafting.
 3. Expo client app and the capture-to-validation workflow.
 4. Accountant web app, approved-data charts, and summary editor.
 5. Encrypted handoff, correction loop, and notifications.

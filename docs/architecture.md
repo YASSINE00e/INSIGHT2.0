@@ -89,7 +89,8 @@ cannot approve data that has since been corrected.
 
 The apps pass a Firebase ID token as an `Authorization: Bearer` header. FastAPI
 verifies the ID token and checks the user's role and relationship for the
-requested action.
+requested action. See the [Firebase and API guide](firebase-api.md) for the
+implemented routes, fixtures, and local setup.
 
 | Route | Input and result |
 | --- | --- |

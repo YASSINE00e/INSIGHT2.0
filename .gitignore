@@ -1,0 +1,63 @@
+# Local environment and private credentials
+.env
+.env.*
+!.env.example
+.direnv/
+.secrets/
+secrets/
+credentials.json
+application_default_credentials.json
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Firebase emulator state and private local inputs
+.firebase/
+.runtimeconfig.json
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+/emulator-data/
+/local-data/
+
+# JavaScript, Expo, and native build artifacts
+node_modules/
+.expo/
+.vite/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+**/android/.gradle/
+**/android/local.properties
+**/android/**/build/
+**/ios/Pods/
+**/ios/build/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

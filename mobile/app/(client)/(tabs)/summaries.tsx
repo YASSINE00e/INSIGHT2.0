@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import type { User } from 'firebase/auth';
+import { acknowledgeSummary, errorMessage } from '@/api';
+import { useSession } from '@/auth';
+import type { Summary } from '@/domain';
+import { useClientRows } from '@/replica';
+import { Body, Button, Card, Chip, Loading, Notice, Page, Row, SectionTitle } from '@/ui';
+
+export default function Summaries() {
+  const session = useSession();
+  if (session.state !== 'client') return null;
+  return <SummaryList key={session.user.uid} user={session.user} />;
+}
+
+function SummaryList({ user }: { user: User }) {
+  const summaries = useClientRows<Summary>(user.uid, 'summaries');
+  return <Page label="INSIGHT / Correspondence" title="Summaries"
+    subtitle="Read the reports and recommendations your accountant has sent you.">
+    {summaries.loading ? <Loading label="Loading summaries…" /> : null}
+    {summaries.cached ? <Notice tone="info">Showing cached summaries while waiting for Firebase.</Notice> : null}
+    {summaries.error ? <Card><Notice tone="error">{summaries.error}</Notice><Button label="Retry" onPress={summaries.retry} /></Card> : null}
+    {summaries.data?.length === 0 ? <Card><SectionTitle>No summaries sent yet</SectionTitle>
+      <Body>Published summaries and feedback will appear here.</Body></Card> : null}
+    {summaries.data?.map(summary => <SummaryCard key={summary.id} user={user} summary={summary} />)}
+  </Page>;
+}
+
+function SummaryCard({ user, summary }: { user: User; summary: Summary }) {
+  const [busy, setBusy] = useState(false);
+  const [marked, setMarked] = useState(false);
+  const [error, setError] = useState('');
+  const read = !!summary.readAt || marked;
+
+  async function markRead() {
+    if (busy || read) return;
+    setBusy(true);
+    setError('');
+    try { await acknowledgeSummary(user, summary.id); setMarked(true); }
+    catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  const end = new Date(`${summary.period.endDate}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() - 1);
+  const lastDay = Number.isNaN(end.getTime()) ? summary.period.endDate : end.toISOString().slice(0, 10);
+  return <Card>
+    <Row><SectionTitle>{summary.period.startDate} – {lastDay}</SectionTitle><Chip label={read ? 'Read' : 'New'} tone={read ? 'neutral' : 'success'} /></Row>
+    <Body>{summary.text}</Body>
+    {summary.feedback ? <><SectionTitle>Feedback</SectionTitle><Body>{summary.feedback}</Body></> : null}
+    {error ? <Notice tone="error">{error}</Notice> : null}
+    {!read ? <Button label="Mark as read" variant="secondary" busy={busy} onPress={() => void markRead()} /> : null}
+  </Card>;
+}

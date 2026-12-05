@@ -1,0 +1,9 @@
+.section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.client-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 450px)); gap: 1rem; margin-top: .85rem; }
+.client-card { display: flex; flex-direction: column; gap: 1rem; }
+.client-card-head { display: flex; align-items: center; gap: .8rem; }
+.client-mark { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: .72rem; color: var(--accent); background: var(--mint); }
+.client-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.client-counts > div { display: grid; gap: .3rem; padding: .7rem; background: var(--paper); border-radius: .7rem; }
+.client-counts dt { font-size: .76rem; font-weight: 750; color: var(--muted); }
+.client-counts dd { font-size: 1.4rem; font-weight: 800; color: var(--forest); margin: 0; font-variant-numeric: tabular-nums; }

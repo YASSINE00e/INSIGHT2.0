@@ -19,6 +19,7 @@ export default function ClientTabs() {
     <Tabs.Screen name="inbox" />
     <Tabs.Screen name="upload" />
     <Tabs.Screen name="sms" />
+    <Tabs.Screen name="feedback" />
   </Tabs>;
 }
 

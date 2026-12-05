@@ -1,0 +1,87 @@
+import os
+from uuid import uuid4
+
+import firebase_admin
+from firebase_admin import auth, credentials, firestore, storage
+from google.cloud.firestore_v1.base_query import FieldFilter
+from google.cloud.storage import Client as StorageClient
+from google.oauth2.credentials import Credentials
+
+from .config import Settings
+from .models import Document, Link, Transaction, User
+
+
+class EmulatorCredentials(credentials.Base):
+    def get_credential(self):
+        return Credentials(token='owner')  # Local Firebase emulator admin sentinel.
+
+
+def _record(model: User | Link | Document | Transaction) -> dict:
+    data = model.model_dump(mode='json', by_alias=True)
+    # Store actual Firestore timestamps while keeping date-only/time-only strings.
+    data['createdAt'] = model.created_at
+    if isinstance(model, (Document, Transaction)):
+        data['updatedAt'] = model.updated_at
+    return data
+
+
+class Firebase:
+    def __init__(self, settings: Settings):
+        if settings.emulator:
+            os.environ['FIREBASE_AUTH_EMULATOR_HOST'] = settings.firebase_auth_emulator_host
+            os.environ['FIRESTORE_EMULATOR_HOST'] = settings.firestore_emulator_host
+            credential = EmulatorCredentials()
+        else:
+            credential = (credentials.Certificate(str(settings.google_application_credentials))
+                          if settings.google_application_credentials else credentials.ApplicationDefault())
+        self.app = firebase_admin.initialize_app(credential, {
+            'projectId': settings.firebase_project_id, 'storageBucket': settings.firebase_storage_bucket,
+            'httpTimeout': 10,
+        }, name=f'insight-{uuid4()}')
+        self.db = firestore.client(app=self.app)
+        if settings.emulator:
+            self.bucket = StorageClient(
+                project=settings.firebase_project_id, credentials=credential.get_credential(),
+                client_options={'api_endpoint': f'http://{settings.firebase_storage_emulator_host}'},
+            ).bucket(settings.firebase_storage_bucket)
+        else:
+            self.bucket = storage.bucket(app=self.app)
+
+    def close(self):
+        self.db.close()
+        firebase_admin.delete_app(self.app)
+
+    def verify(self, token: str) -> str:
+        return auth.verify_id_token(token, app=self.app, check_revoked=True)['uid']
+
+    def user(self, uid: str) -> User | None:
+        result = self.db.collection('users').document(uid).get(timeout=8)
+        return User.model_validate(result.to_dict()) if result.exists else None
+
+    def link(self, client_id: str) -> Link | None:
+        result = self.db.collection('links').document(client_id).get(timeout=8)
+        return Link.model_validate(result.to_dict()) if result.exists else None
+
+    def transactions(self, client_id: str):
+        return self.db.collection('clients').document(client_id).collection('transactions')
+
+    def find_duplicate(self, client_id: str, key: str | None) -> str | None:
+        if not key:
+            return None
+        matches = self.transactions(client_id).where(filter=FieldFilter('duplicateKey', '==', key)).limit(10)
+        return next((snap.id for snap in matches.stream(timeout=8) if snap.get('status') != 'rejected'), None)
+
+    def save(self, transaction: Transaction, key: str | None, document: Document | None = None):
+        ref = self.transactions(transaction.client_id).document(transaction.id)
+        record = _record(transaction) | {'duplicateKey': key}
+        if document is None:
+            ref.create(record, timeout=8)
+        else:
+            doc_ref = self.db.collection('clients').document(document.client_id).collection('documents').document(document.id)
+            batch = self.db.batch()
+            batch.create(ref, record)
+            batch.create(doc_ref, _record(document))
+            batch.commit(timeout=8)
+
+    def upload_original(self, document: Document, data: bytes, mime: str):
+        self.bucket.blob(document.storage_path).upload_from_string(data, content_type=mime, timeout=10)

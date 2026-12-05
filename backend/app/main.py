@@ -1,0 +1,158 @@
+import logging
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Annotated
+from uuid import uuid4
+
+import httpx
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from firebase_admin import auth
+from firebase_admin.exceptions import FirebaseError
+from google.api_core.exceptions import GoogleAPIError
+from google.auth.exceptions import GoogleAuthError
+
+from .config import Settings
+from .firebase import Firebase
+from .llm import LLM
+from .models import (
+    Document, DocumentResult, FinancialFields, SmsInput, SmsResult, SmsSource,
+    SummaryDraft, SummaryRequest, Transaction, UploadSource, User,
+)
+from .normalization import duplicate_key
+from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
+from .processing import draft_summary, extract
+
+bearer = HTTPBearer(auto_error=False)
+logger = logging.getLogger(__name__)
+
+
+def repository(request: Request) -> Firebase:
+    return request.app.state.firebase
+
+
+def model(request: Request) -> LLM:
+    return request.app.state.llm
+
+
+Repo = Annotated[Firebase, Depends(repository)]
+Model = Annotated[LLM, Depends(model)]
+
+
+def actor(repo: Repo, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
+    if not credentials:
+        raise HTTPException(401, 'Sign in to continue.', headers={'WWW-Authenticate': 'Bearer'})
+    try:
+        uid = repo.verify(credentials.credentials)
+    except (ValueError, auth.InvalidIdTokenError, auth.UserDisabledError) as exc:
+        raise HTTPException(401, 'Invalid or expired sign-in.', headers={'WWW-Authenticate': 'Bearer'}) from exc
+    user = repo.user(uid)
+    if not user or user.id != uid:
+        raise HTTPException(403, 'This account has not been provisioned.')
+    return user
+
+
+def client_only(user: Annotated[User, Depends(actor)]) -> User:
+    if user.role != 'client':
+        raise HTTPException(403, 'A client account is required.')
+    return user
+
+
+def accountant_only(user: Annotated[User, Depends(actor)]) -> User:
+    if user.role != 'accountant':
+        raise HTTPException(403, 'An accountant account is required.')
+    return user
+
+
+def new_transaction(
+    repo: Firebase, client_id: str, fields: FinancialFields, raw: SmsSource | UploadSource,
+    warnings: list[str], now: datetime,
+) -> tuple[Transaction, str | None]:
+    key = duplicate_key(fields)
+    match = repo.find_duplicate(client_id, key)
+    if match:
+        warnings.append('Possible duplicate. Compare with the earlier entry before confirming.')
+    return Transaction(
+        **fields.model_dump(), id=uuid4().hex, client_id=client_id, source=raw.kind,
+        raw_source=raw, duplicate_of=match, created_at=now, updated_at=now,
+    ), key
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.firebase = Firebase(settings)
+        try:
+            with httpx.Client(timeout=12) as http:
+                app.state.llm = LLM(settings, http)
+                yield
+        finally:
+            app.state.firebase.close()
+
+    app = FastAPI(title='INSIGHT API', version='0.2.0', lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin], allow_methods=['GET', 'POST'],
+                       allow_headers=['Authorization', 'Content-Type'])
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        # Pydantic's input field may contain a bank SMS or a private identifier.
+        return JSONResponse(status_code=422, content={'detail': [
+            {key: issue[key] for key in ('loc', 'type', 'msg')} for issue in exc.errors()
+        ]})
+
+    async def service_error(request, exc):
+        logger.warning('Firebase request failed (%s)', type(exc).__name__)
+        return JSONResponse(status_code=503, content={'detail': 'A Firebase service is unavailable. Try again.'})
+
+    for error in (FirebaseError, GoogleAPIError, GoogleAuthError):
+        app.add_exception_handler(error, service_error)
+
+    @app.get('/health')
+    def health():
+        return {'status': 'ok'}
+
+    @app.post('/sms/parse', response_model=SmsResult, status_code=201)
+    def parse_message(payload: SmsInput, user: Annotated[User, Depends(client_only)], repo: Repo, llm: Model):
+        fields, warnings = extract(payload.text, 'sms', llm)
+        if not any((fields.date, fields.amount, fields.merchant, fields.direction)):
+            raise HTTPException(422, 'This does not look like a bank SMS. Paste the full payment message.')
+        transaction, key = new_transaction(repo, user.id, fields, SmsSource(text=payload.text), warnings, datetime.now(UTC))
+        repo.save(transaction, key)
+        return SmsResult(transaction=transaction, warnings=warnings)
+
+    @app.post('/documents/process', response_model=DocumentResult, status_code=201)
+    def process_document(user: Annotated[User, Depends(client_only)], repo: Repo, llm: Model,
+                         file: Annotated[UploadFile, File()]):
+        data = file.file.read(MAX_UPLOAD + 1)
+        if len(data) > MAX_UPLOAD:
+            raise HTTPException(413, 'Upload a file of at most 10 MiB.')
+        try:
+            scan = scan_document(data, settings.ocr_languages)
+        except InvalidDocument as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except OCRUnavailable as exc:
+            raise HTTPException(503, str(exc)) from exc
+        fields, warnings = extract(scan.text, 'upload', llm)
+        now, doc_id = datetime.now(UTC), uuid4().hex
+        document = Document(id=doc_id, client_id=user.id, type=scan.type,
+                            storage_path=f'clients/{user.id}/documents/{doc_id}/original',
+                            processing_status='complete' if scan.text and any(c.isalnum() for c in scan.text) else 'failed',
+                            created_at=now, updated_at=now)
+        transaction, key = new_transaction(repo, user.id, fields, UploadSource(document_id=doc_id), warnings, now)
+        repo.upload_original(document, data, scan.mime)
+        repo.save(transaction, key, document)
+        return DocumentResult(document=document, transactions=[transaction], warnings=warnings)
+
+    @app.post('/summaries/draft', response_model=SummaryDraft)
+    def summary(payload: SummaryRequest, user: Annotated[User, Depends(accountant_only)], repo: Repo, llm: Model):
+        link = repo.link(payload.client_id)
+        if not link or not link.active or link.accountant_id != user.id or link.client_id != payload.client_id:
+            raise HTTPException(403, 'You do not have access to draft a summary for this client.')
+        return draft_summary(payload, llm)
+
+    return app

@@ -1,0 +1,14 @@
+[
+  {
+    "text": "Banque Demo : Paiement carte de 42,500 TND chez Café Jasmin le 08/11/2026 à 14h28. Solde : 900,000 TND.",
+    "date": "2026-11-08", "time": "14:28:00", "amount": "42.500", "currency": "TND", "merchant": "Café Jasmin", "direction": "expense", "category": "food"
+  },
+  {
+    "text": "Demo Bank: Payment of USD 12.99 at City Taxi on 2026-11-09 at 7:06 PM. Available balance USD 411.00.",
+    "date": "2026-11-09", "time": "19:06:00", "amount": "12.99", "currency": "USD", "merchant": "City Taxi", "direction": "expense", "category": "transport"
+  },
+  {
+    "text": "Paiement carte le 10-11-26 09:03 ; Montant : 1 234,56 EUR ; Marchand : Atelier Papeterie ; Réf. 9021",
+    "date": "2026-11-10", "time": "09:03:00", "amount": "1234.56", "currency": "EUR", "merchant": "Atelier Papeterie", "direction": "expense", "category": "supplies"
+  }
+]

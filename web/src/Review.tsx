@@ -1,0 +1,114 @@
+import { Check, FileImage, Flag, MessageSquareText, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { decide, errorText, type Decision } from './api';
+import { FeedState, useWorkspace } from './ClientWorkspace';
+import { useClients } from './clients';
+import { reviewLabels, type FlagReason, type ReviewRow, type ReviewStatus } from './types';
+import { Button, Empty, Notice } from './ui';
+
+type Filters = { status: ReviewStatus | 'all'; source: 'sms' | 'upload' | 'all'; term: string };
+const initial: Filters = { status: 'sent', source: 'all', term: '' };
+
+export function ReviewQueue() {
+  const { rows, user, client, cached } = useWorkspace();
+  const { refresh } = useClients();
+  const [filters, setFilters] = useState(initial);
+  const [selected, select] = useState<string | null>(null);
+  const [success, setSuccess] = useState('');
+  const normalized = filters.term.trim().toLowerCase();
+  const list = useMemo(() => (rows ?? []).filter(row =>
+      (filters.status === 'all' || row.status === filters.status)
+      && (filters.source === 'all' || row.fields?.source === filters.source)
+      && (!normalized || `${row.fields?.merchant ?? ''} ${row.fields?.currency ?? ''}`.toLowerCase().includes(normalized))),
+  [rows, filters.status, filters.source, normalized]);
+  const active = rows?.find(row => row.id === selected);
+
+  async function review(row: ReviewRow, decision: Decision) {
+    const result = await decide(user, client.id, row.id, decision);
+    setSuccess(result.status === 'approved' ? `${row.fields?.merchant || 'Entry'} approved.`
+      : `Correction sent to ${client.displayName}.`);
+    select(null);
+    refresh();
+  }
+
+  return <>
+    <div className="panel form-stack">
+      <div className="section-head"><div><h2>Review queue</h2><p className="muted">Approve a submission or return it with a specific correction.</p></div>
+        <span className="pill pill--sent">{list.length} shown</span></div>
+      <div className="review-filters">
+        <label>Status<select value={filters.status} onChange={event => setFilters({ ...filters, status: event.target.value as Filters['status'] })}>
+          <option value="all">All statuses</option><option value="sent">Pending review</option>
+          <option value="flagged">Flagged</option><option value="approved">Approved</option>
+        </select></label>
+        <label>Source<select value={filters.source} onChange={event => setFilters({ ...filters, source: event.target.value as Filters['source'] })}>
+          <option value="all">All sources</option><option value="sms">Bank SMS</option><option value="upload">Receipt</option>
+        </select></label>
+        <label>Search<input type="search" placeholder="Merchant or currency" value={filters.term} onChange={event => setFilters({ ...filters, term: event.target.value })} /></label>
+      </div>
+      {success ? <Notice tone="success">{success}</Notice> : null}
+      <FeedState />
+      {rows && list.length === 0 ? <Empty title="No matching submissions">Change the filters or check back when the client submits new entries.</Empty> : null}
+      {list.length ? <div className="table-wrap"><table className="review-table">
+        <thead><tr><th scope="col">Merchant</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Source</th>
+          <th scope="col">Status</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+        <tbody>{list.map(row => <tr key={row.id}>
+          <th scope="row">{row.fields?.merchant || 'Submission'}</th><td>{row.fields?.date || '—'}</td>
+          <td className="numeric">{row.fields ? `${row.fields.direction === 'income' ? '+' : ''}${row.fields.amount} ${row.fields.currency}` : '—'}</td>
+          <td>{row.fields?.source === 'sms' ? <span className="source"><MessageSquareText size={15} /> SMS</span>
+            : row.fields?.source === 'upload' ? <span className="source"><FileImage size={15} /> Receipt</span> : '—'}</td>
+          <td><Status row={row} /></td>
+          <td><Button variant="secondary" aria-label={`Inspect ${row.fields?.merchant || 'submission'}`} onClick={() => { setSuccess(''); select(row.id); }}>Inspect</Button></td>
+        </tr>)}</tbody>
+      </table></div> : null}
+    </div>
+    {active ? <Inspection key={`${active.id}:${active.revision}`} row={active} cached={cached}
+      onClose={() => select(null)} onDecision={decision => review(active, decision)} /> : null}
+  </>;
+}
+
+function Status({ row }: { row: ReviewRow }) { return <span className={`pill pill--${row.status}`}>{reviewLabels[row.status]}</span>; }
+
+function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cached: boolean; onClose: () => void; onDecision: (decision: Decision) => Promise<void> }) {
+  const [flagging, setFlagging] = useState(false);
+  const [reason, setReason] = useState<FlagReason>('wrong');
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
+  const fields = row.fields;
+  const scores = Object.entries(fields?.confidence ?? {}).filter(([field, value]) => field !== 'time' && value < .78);
+
+  async function submit(action: 'approve' | 'flag') {
+    setError(''); setBusy(true);
+    try { await onDecision(action === 'approve' ? { action, expectedRevision: row.revision }
+      : { action, expectedRevision: row.revision, reason, comment: comment.trim() }); }
+    catch (cause) { setError(errorText(cause)); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="panel inspection form-stack mt-4" aria-label="Submission details">
+    <div className="section-head"><div><p className="eyebrow">Revision {row.revision}</p><h2 ref={heading} tabIndex={-1}>{fields?.merchant || 'Submission details'}</h2></div>
+      <div className="flex items-center gap-2"><Status row={row} />
+        <Button variant="secondary" disabled={busy} aria-label="Close inspection" onClick={onClose}><X size={16} /></Button></div></div>
+    {fields ? <dl className="inspection-fields">
+      <div><dt>Amount</dt><dd>{fields.amount} {fields.currency}</dd></div><div><dt>Date</dt><dd>{fields.date} {fields.time ?? ''}</dd></div>
+      <div><dt>Direction</dt><dd>{fields.direction}</dd></div><div><dt>Category</dt><dd>{fields.category}</dd></div>
+    </dl> : <Notice tone="warning">The financial details are not available for review yet.</Notice>}
+    {scores.length ? <Notice tone="warning">Low confidence: {scores.map(([field, score]) => `${field} (${Math.round(score * 100)}%)`).join(', ')}.</Notice> : null}
+    {row.accountantComment ? <Notice tone="warning">{row.flagReason === 'missing' ? 'Missing information' : 'Correction requested'}: {row.accountantComment}</Notice> : null}
+    {error ? <Notice tone="error">{error}</Notice> : null}
+    {row.status === 'sent' && fields ? flagging ? <form className="form-stack" onSubmit={event => { event.preventDefault(); if (comment.trim() && !busy) void submit('flag'); }}>
+      <label>What needs attention?<select disabled={busy} value={reason} onChange={event => setReason(event.target.value as FlagReason)}>
+        <option value="wrong">Incorrect information</option><option value="missing">Missing information</option>
+      </select></label>
+      <label>Comment for the client<textarea rows={3} required maxLength={1000} value={comment} disabled={busy}
+        onChange={event => setComment(event.target.value)} placeholder="Explain what to fix or what information is missing." /></label>
+      <div className="flex flex-wrap gap-2"><Button type="submit" variant="warning" loading={busy} disabled={!comment.trim() || cached}>Send correction request</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setFlagging(false)}>Cancel</Button></div>
+    </form> : <div className="flex flex-wrap gap-2">
+      <Button loading={busy} disabled={cached} onClick={() => void submit('approve')}><Check size={17} /> Approve entry</Button>
+      <Button variant="warning" disabled={busy || cached} onClick={() => setFlagging(true)}><Flag size={16} /> Request correction</Button>
+    </div> : null}
+  </section>;
+}

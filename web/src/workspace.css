@@ -1,0 +1,26 @@
+.back-link { display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 1rem; font-size: .88rem; font-weight: 750; color: var(--accent); }
+.back-link:hover { text-decoration: underline; }
+.client-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1.1rem; }
+.client-tabs a { display: flex; align-items: center; gap: .45rem; padding: .65rem .82rem; border-radius: .65rem;
+  font-size: .87rem; font-weight: 730; border: 1px solid transparent; color: var(--muted); }
+.client-tabs a:hover { background: white; }
+.client-tabs a.active { background: white; border-color: var(--line); color: var(--accent); }
+.review-filters { display: grid; grid-template-columns: repeat(2, minmax(120px, .7fr)) minmax(130px, 1.6fr); gap: .75rem; }
+.table-wrap { overflow-x: auto; }
+.review-table { width: 100%; border-collapse: collapse; min-width: 600px; text-align: left; font-size: .9rem; }
+.review-table thead th { color: var(--muted); background: var(--paper); font-size: .78rem; font-weight: 750; padding-block: .65rem; }
+.review-table th, .review-table td { padding: .75rem .55rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.review-table tbody th { font-weight: 760; }
+.review-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.source { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); }
+.numeric { font-variant-numeric: tabular-nums; }
+.pill { padding: .25rem .56rem; border-radius: 50rem; font-weight: 750; font-size: .74rem; white-space: nowrap; }
+.pill--sent { background: var(--amber-bg); color: var(--amber); }
+.pill--flagged { background: var(--red-bg); color: var(--red); }
+.pill--approved { background: var(--mint); color: var(--forest); }
+.inspection { border-color: #bbd5c4; }
+.inspection-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .55rem; }
+.inspection-fields > div { background: var(--paper); border-radius: .66rem; padding: .65rem; }
+.inspection-fields dt { font-size: .78rem; color: var(--muted); font-weight: 700; }
+.inspection-fields dd { margin: .25rem 0 0; font-weight: 750; text-transform: capitalize; }
+@media (max-width: 530px) { .review-filters { grid-template-columns: 1fr; } }

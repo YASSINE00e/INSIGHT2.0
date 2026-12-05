@@ -63,3 +63,34 @@ def test_sms_and_document_are_persisted_as_private_drafts(api):
     assert firebase.bucket.blob(document['storagePath']).download_as_bytes() == raw
     corrupted = api.post('/documents/process', headers=headers, files={'file': ('bad.jpg', b'bad', 'image/jpeg')})
     assert corrupted.status_code == 422
+
+
+def test_client_can_correct_confirm_and_reject_own_entries(api):
+    headers = token('client@insight.test')
+    entry = api.post('/sms/parse', headers=headers, json={'text': SMS[1]['text']}).json()['transaction']
+    path = f'/transactions/{entry["id"]}'
+    assert api.patch(path, headers=headers, json={'action': 'confirm', 'fields': {}}).status_code == 422
+    fields = {field: entry[field] for field in ('date', 'time', 'amount', 'currency', 'direction', 'merchant', 'category')}
+    fields['amount'] = '14.25'
+    result = api.patch(path, headers=headers, json={'action': 'confirm', 'fields': fields})
+    assert result.status_code == 200, result.text
+    assert result.json()['status'] == 'confirmed' and result.json()['amount'] == '14.25'
+    assert result.json()['confidence']['amount'] == 1
+    assert api.patch(path, headers=token('accountant@insight.test'), json={'action': 'reject'}).status_code == 403
+    assert api.patch('/transactions/not-found', headers=headers, json={'action': 'reject'}).status_code == 404
+    assert api.patch(path, headers=headers, json={'action': 'reject'}).json()['status'] == 'rejected'
+    assert api.patch(path, headers=headers, json={'action': 'confirm', 'fields': fields}).status_code == 409
+
+
+def test_acknowledge_published_summary_is_idempotent(api):
+    repo = api.app.state.firebase
+    ref = repo.db.document('clients/demo-client/summaries/integration-summary')
+    ref.set({'clientId': 'demo-client', 'readAt': None})
+    headers = token('client@insight.test')
+    path = '/summaries/integration-summary/read'
+    assert api.post(path, headers=headers).status_code == 204
+    first = ref.get().get('readAt')
+    assert first is not None
+    assert api.post(path, headers=headers).status_code == 204
+    assert ref.get().get('readAt') == first
+    assert api.post('/summaries/missing/read', headers=headers).status_code == 404

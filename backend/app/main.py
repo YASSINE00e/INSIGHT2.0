@@ -16,11 +16,11 @@ from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 
 from .config import Settings
-from .firebase import Firebase
+from .firebase import DraftLocked, Firebase
 from .llm import LLM
 from .models import (
-    Document, DocumentResult, FinancialFields, SmsInput, SmsResult, SmsSource,
-    SummaryDraft, SummaryRequest, Transaction, UploadSource, User,
+    Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, SmsInput, SmsResult,
+    SmsSource, SummaryDraft, SummaryRequest, Transaction, UploadSource, User,
 )
 from .normalization import duplicate_key
 from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
@@ -95,7 +95,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.firebase.close()
 
     app = FastAPI(title='INSIGHT API', version='0.2.0', lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin], allow_methods=['GET', 'POST'],
+    app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin, settings.mobile_web_origin],
+                       allow_methods=['GET', 'POST', 'PATCH'],
                        allow_headers=['Authorization', 'Content-Type'])
 
     @app.exception_handler(RequestValidationError)
@@ -154,5 +155,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not link or not link.active or link.accountant_id != user.id or link.client_id != payload.client_id:
             raise HTTPException(403, 'You do not have access to draft a summary for this client.')
         return draft_summary(payload, llm)
+
+    @app.patch('/transactions/{entry_id}', response_model=Transaction)
+    def update_entry(entry_id: Identifier, payload: DraftUpdate, user: Annotated[User, Depends(client_only)], repo: Repo):
+        try:
+            result = repo.update_draft(user.id, entry_id, payload)
+        except DraftLocked as exc:
+            raise HTTPException(409, 'This entry is no longer editable. Refresh your inbox.') from exc
+        if result is None:
+            raise HTTPException(404, 'Entry not found.')
+        return result
+
+    @app.post('/summaries/{summary_id}/read', status_code=204)
+    def acknowledge_summary(summary_id: Identifier, user: Annotated[User, Depends(client_only)], repo: Repo):
+        if not repo.mark_summary_read(user.id, summary_id):
+            raise HTTPException(404, 'Summary not found.')
 
     return app

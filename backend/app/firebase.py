@@ -1,4 +1,5 @@
 import os
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import firebase_admin
@@ -8,7 +9,12 @@ from google.cloud.storage import Client as StorageClient
 from google.oauth2.credentials import Credentials
 
 from .config import Settings
-from .models import Document, Link, Transaction, User
+from .models import Confidence, Document, DraftUpdate, Link, Transaction, User
+from .normalization import duplicate_key
+
+
+class DraftLocked(Exception):
+    pass
 
 
 class EmulatorCredentials(credentials.Base):
@@ -85,3 +91,47 @@ class Firebase:
 
     def upload_original(self, document: Document, data: bytes, mime: str):
         self.bucket.blob(document.storage_path).upload_from_string(data, content_type=mime, timeout=10)
+
+    def update_draft(self, client_id: str, entry_id: str, payload: DraftUpdate) -> Transaction | None:
+        ref = self.transactions(client_id).document(entry_id)
+
+        @firestore.transactional
+        def apply(tx):
+            snapshot = ref.get(transaction=tx)
+            if not snapshot.exists:
+                return None
+            record = snapshot.to_dict()
+            old_key = record.pop('duplicateKey', None)
+            current = Transaction.model_validate(record)
+            if current.client_id != client_id or current.status not in ('pending_client', 'confirmed', 'flagged'):
+                raise DraftLocked
+            updates = {}
+            if payload.fields and payload.action != 'reject':
+                updates = payload.fields.model_dump()
+                # Reviewed, non-empty fields have been verified by the client.
+                updates['confidence'] = Confidence(**{field: 1 if value is not None else 0
+                                                      for field, value in updates.items()})
+            status = {'confirm': 'confirmed', 'reject': 'rejected'}.get(
+                payload.action, 'flagged' if current.status == 'flagged' else 'pending_client')
+            updated = current.model_copy(update={**updates, 'status': status, 'updated_at': datetime.now(UTC)})
+            key = duplicate_key(updated)
+            if key != old_key:
+                updated = updated.model_copy(update={'duplicate_of': None})
+            tx.set(ref, _record(updated) | {'duplicateKey': key})
+            return updated
+
+        return apply(self.db.transaction())
+
+    def mark_summary_read(self, client_id: str, summary_id: str) -> bool:
+        ref = self.db.collection('clients').document(client_id).collection('summaries').document(summary_id)
+
+        @firestore.transactional
+        def apply(tx):
+            snapshot = ref.get(transaction=tx)
+            if not snapshot.exists:
+                return False
+            if snapshot.to_dict().get('readAt') is None:
+                tx.update(ref, {'readAt': datetime.now(UTC)})
+            return True
+
+        return apply(self.db.transaction())

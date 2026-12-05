@@ -44,7 +44,7 @@ class Confidence(Contract):
     category: Score = 0
 
 
-class FinancialFields(Contract):
+class EntryValues(Contract):
     date: LocalDate | None = None
     time: LocalTime | None = None
     amount: Annotated[str, StringConstraints(pattern=r'^\d{1,10}(?:\.\d{1,3})?$')] | None = None
@@ -52,7 +52,6 @@ class FinancialFields(Contract):
     direction: Direction | None = None
     merchant: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
     category: Category | None = None
-    confidence: Confidence = Field(default_factory=Confidence)
 
     @model_validator(mode='after')
     def validate_amount(self):
@@ -60,6 +59,25 @@ class FinancialFields(Contract):
             self.currency and len(self.amount.partition('.')[2]) != SCALE[self.currency]
         )):
             raise ValueError('Amount must be positive and use the currency minor-unit scale')
+        return self
+
+
+class FinancialFields(EntryValues):
+    confidence: Confidence = Field(default_factory=Confidence)
+
+
+class DraftUpdate(Contract):
+    action: Literal['save', 'confirm', 'reject']
+    fields: EntryValues | None = None
+
+    @model_validator(mode='after')
+    def check_fields(self):
+        if self.action != 'reject' and self.fields is None:
+            raise ValueError('Edited fields are required')
+        if self.action == 'confirm':
+            required = ('date', 'amount', 'currency', 'direction', 'merchant', 'category')
+            if missing := [key for key in required if getattr(self.fields, key) is None]:
+                raise ValueError(f'Complete these fields before confirming: {", ".join(missing)}')
         return self
 
 

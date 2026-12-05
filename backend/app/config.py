@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     firebase_storage_emulator_host: str | None = None
     google_application_credentials: Path | None = None
     web_origin: str = 'http://localhost:5173'
+    mobile_web_origin: str = 'http://localhost:8081'
     llm_provider: Literal['disabled', 'openai_compatible'] = 'disabled'
     llm_base_url: str = ''
     llm_model: str = ''

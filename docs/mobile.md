@@ -1,0 +1,75 @@
+# Step 3: Expo client app
+
+The [README](../README.md) starts Firebase and FastAPI first, then Expo. Expo SDK
+58 supports the browser preview and native development builds. The app accepts
+only users with the trusted `client` role. Demo sign-in uses the Firebase Auth
+emulator; do not reuse those fixture credentials in a real Firebase project.
+
+## Walk through the screens
+
+1. **Sign in** as `client@insight.test` using `insight-local-demo`, or pick the
+   demo-client button. The accountant account is redirected to a sign-in
+   message explaining that it belongs in the accountant web app.
+2. **SMS:** copy and paste a bank alert, or try the three synthetic French and
+   English samples. Press **Parse SMS**, then **Open for review**. The sample
+   set covers TND, EUR and USD.
+3. **Upload:** take a photo, select an image from the gallery, or browse for a
+   PDF or image. Press **Process receipt** and review the OCR warnings. On a
+   desktop browser the camera picker depends on browser and hardware support;
+   use the file picker to demo document processing there.
+4. **Inbox and validation:** open an entry to inspect the fields. Confidence
+   under 78% is highlighted. You can save an incomplete draft, confirm a
+   complete entry, or reject it. A confirmed entry stays private until the
+   encrypted handoff is added in Step 5.
+5. **Feedback and summaries:** open an accountant's correction and confirm your
+   change, or read a published summary and mark it as read. To try both before
+   the accountant app is connected, run this in `backend/` with emulators on:
+
+   ```sh
+   uv run --locked python -m app.seed --mobile-fixtures
+   ```
+
+   This adds one flagged transaction and one published summary without replacing
+   existing edits. The complete cross-app feedback and push flow comes in Step 5.
+
+## Android automatic SMS capture
+
+The Android development build includes a local Expo module. It requests
+`RECEIVE_SMS` only after you opt in, matches exact sender names or numbers and
+payment/refund wording, and filters out authentication codes. It does not read
+SMS history. It keeps up to 25 authorized alerts in the app's private local
+queue and sends them to the parser while the client is signed in and the app is
+in the foreground. Disabling capture or signing out clears the queue. Expo Go,
+iOS, and the browser use paste instead.
+
+With the Android SDK set up, start an emulator or connect a device over USB.
+You can keep the default `127.0.0.1` addresses by forwarding the ports. Run from
+`mobile/`:
+
+```sh
+adb reverse tcp:8000 tcp:8000
+adb reverse tcp:9099 tcp:9099
+adb reverse tcp:8080 tcp:8080
+npm run android
+```
+
+On an Android emulator, open the app's **SMS** tab, enter `+21612345678` and
+grant SMS permission. Simulate an incoming SMS with:
+
+```sh
+adb emu sms send +21612345678 'Demo Bank: Payment of EUR 18.40 at City Taxi on 2026-11-09 at 7:06 PM.'
+```
+
+For the iOS simulator on macOS, run `npm run ios` and use the paste flow. On a
+physical device without USB forwarding, set the public emulator/API URLs in
+`mobile/.env` to the dev machine's LAN IP and bind the emulator ports and API to
+the trusted test network. With a real Firebase project, the app skips emulator
+connections and requires an HTTPS API URL. Google Play limits distribution of
+apps using SMS permissions; use the development build for this demo.
+
+For a quick build check from `mobile/`:
+
+```sh
+npm run typecheck
+npm run export:all
+```

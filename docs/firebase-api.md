@@ -44,7 +44,9 @@ English messages and their expected parsed fields.
 | `GET /health` | Public | `200` process liveness. |
 | `POST /sms/parse` | Client | `201`, `{ transaction, warnings }`. Accepts `{ "text": "..." }` with 3–2,000 characters. |
 | `POST /documents/process` | Client | `201`, `{ document, transactions, warnings }`. Accepts multipart field `file`. |
+| `PATCH /transactions/{entryId}` | Owner client | `200` with the updated draft. Accepts `{ action, fields }` for `save` or `confirm`, or `{ "action": "reject" }`. |
 | `POST /summaries/draft` | Linked accountant | `200`, `{ text, feedback, generator, warnings }`. Draft only; publishing comes in Step 5. |
+| `POST /summaries/{summaryId}/read` | Owner client | `204`. Records when the summary was first marked read. |
 
 The API creates `pending_client` drafts under the authenticated client's ID.
 Confidence is a per-field review signal. A repeated normalized date, amount,

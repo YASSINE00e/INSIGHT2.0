@@ -69,11 +69,27 @@ npm run test:api
 For parser, OCR, and model-adapter tests without Firebase, run
 `cd backend && uv run --locked pytest` in a separate shell.
 
+## Client app — Expo
+
+With Firebase and FastAPI running, start the browser preview in a third terminal:
+
+```sh
+cd mobile
+test -e .env || cp .env.example .env
+npm ci
+npm run web
+```
+
+Open [http://localhost:8081](http://localhost:8081) and select **Use demo client**.
+Use **SMS → Sample 1** or **Upload** to capture an entry, then edit it and confirm
+from the inbox. The [Expo client guide](docs/mobile.md) covers Android automatic
+SMS capture, optional feedback fixtures, and device setup.
+
 ## Build milestones
 
 1. Architecture and monorepo scaffold.
-2. **Firebase rules and FastAPI** — OCR extraction, SMS parsing, and summary drafting.
-3. Expo client app and the capture-to-validation workflow.
+2. Firebase rules and FastAPI: OCR extraction, SMS parsing, and summary drafting.
+3. **Expo client app** — capture, validation, and accountant correspondence.
 4. Accountant web app, approved-data charts, and summary editor.
 5. Encrypted handoff, correction loop, and notifications.
 6. Synthetic demo seed, walkthrough, and `v1.0.0` release.

@@ -7,6 +7,7 @@ import { Login } from './Login';
 import { ReviewQueue } from './Review';
 import { SessionProvider, useSession } from './session';
 import { WorkspaceShell } from './Shell';
+import { SummaryEditor } from './SummaryEditor';
 import { Loading } from './ui';
 import './styles.css';
 
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><
       <Route index element={<Navigate to="review" replace />} />
       <Route path="review" element={<ReviewQueue />} />
       <Route path="insights" element={<Suspense fallback={<Loading label="Loading charts…" />}><Dashboard /></Suspense>} />
+      <Route path="summary" element={<SummaryEditor />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Route></Routes></AccountantGate>

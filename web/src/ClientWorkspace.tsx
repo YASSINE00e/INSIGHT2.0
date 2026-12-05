@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 import { collection, onSnapshot, query, where, type DocumentData } from 'firebase/firestore';
-import { ArrowLeft, ChartNoAxesCombined, ClipboardCheck } from 'lucide-react';
+import { ArrowLeft, ChartNoAxesCombined, ClipboardCheck, FilePenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { useClients } from './clients';
@@ -63,6 +63,7 @@ function WorkspaceView({ user, client }: { user: User; client: Client }) {
     <nav className="client-tabs" aria-label="Client workspace sections">
       <NavLink to="review"><ClipboardCheck size={17} aria-hidden="true" /> Review queue</NavLink>
       <NavLink to="insights"><ChartNoAxesCombined size={17} aria-hidden="true" /> Insights</NavLink>
+      <NavLink to="summary"><FilePenLine size={17} aria-hidden="true" /> Summary editor</NavLink>
     </nav>
     {cached && !error ? <div className="mb-4"><Notice>Showing cached submissions while waiting for Firebase.</Notice></div> : null}
     <Outlet context={{ client, user, rows, cached, error, retry, period, setPeriod } satisfies Workspace} />

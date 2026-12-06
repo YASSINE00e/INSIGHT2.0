@@ -214,6 +214,24 @@ class Firebase:
             batch.create(doc_ref, _record(document))
             batch.commit(timeout=8)
 
+    def save_demo_sms(self, transaction: Transaction, key: str | None, accountant_id: str):
+        if not self.emulator:
+            raise LinkDenied
+        client_id = transaction.client_id
+        ref = self.transactions(client_id).document(transaction.id)
+
+        @firestore.transactional
+        def apply(tx):
+            self._require_link(client_id, accountant_id, tx)
+            owner = self.db.collection('users').document(client_id).get(transaction=tx).to_dict() or {}
+            if owner.get('id') != client_id or owner.get('role') != 'client':
+                raise LinkDenied
+            tx.create(ref, _record(transaction) | {'duplicateKey': key})
+            self._event(tx, NotificationEvent(id=transaction.id, recipient_id=client_id, kind='sms_received',
+                                              entity_id=transaction.id, created_at=transaction.created_at))
+
+        apply(self.db.transaction())
+
     def upload_original(self, document: Document, data: bytes, mime: str):
         self.bucket.blob(document.storage_path).upload_from_string(data, content_type=mime, timeout=10)
 

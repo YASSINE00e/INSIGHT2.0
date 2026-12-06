@@ -18,8 +18,9 @@ details, the source, and any correction request together on the same entry.
 
 ## How it works
 
-1. **Capture.** Take a receipt photo or upload an invoice. In the demo, use
-   **SMS simulation** to try a sample bank alert. Flowy suggests details such
+1. **Capture.** Take a receipt photo or upload an invoice. In the demo, the
+   separate web **SMS sender** delivers a sample bank alert to the client app.
+   Flowy suggests details such
    as the merchant, date, amount, and currency.
 2. **Check and send.** Review the draft, correct anything that looks wrong, and
    confirm it. Your linked accountant receives the details and can open the
@@ -101,9 +102,9 @@ You can also [try the client app on your phone using Expo Go](docs/mobile.md#tes
 - Flowy supports **TND, EUR, and USD** and reports each currency separately.
 - Upload one receipt or invoice per file. Blurry or unusual documents may need
   manual correction.
-- In-app notifications work in the browser and Expo Go. For presentations, the
-  demo launcher enables **Inbox → Presentation tools → SMS simulation** on a
-  separate screen. Automatic Android SMS capture and phone push notifications
+- In-app notifications work in the browser and Expo Go. For presentations, use
+  **SMS sender** in the demo web workspace and open the animated bank alert on
+  the client app. Automatic Android SMS capture and phone push notifications
   require a development build and device setup.
 - The default demo reads sample documents and creates a labeled summary
   template. A connected AI provider is optional.

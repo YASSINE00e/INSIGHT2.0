@@ -4,7 +4,8 @@ Start the emulators, API, Expo preview, and accountant app using the
 [README](../README.md). Use the ordinary `app.seed` command to start with an
 empty review queue. No LLM or OS push credentials are needed for this walkthrough.
 
-1. On the client, use **Inbox → Presentation tools → SMS simulation** or upload a receipt. Review the fields and
+1. In the desktop demo, use **SMS sender** to send an alert to the client app,
+   or upload a receipt from the client app. Review the draft on the client and
    select **Confirm and send securely**. If sending fails, the private draft stays
    confirmed and offers **Retry secure delivery**.
 2. On the accountant web app, open **Lina Ben Salem → Review queue**. The browser

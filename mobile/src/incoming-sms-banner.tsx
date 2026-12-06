@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, Icon, IconBadge } from './ui';
+import { Button, color, Icon, IconBadge, Notice } from './ui';
 
-export function IncomingSmsBanner({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+export function IncomingSmsBanner({ message, onDismiss, onReview, reviewing, error }: {
+  message: string; onDismiss: () => void; onReview: () => void; reviewing: boolean; error: string;
+}) {
   const insets = useSafeAreaInsets();
   const progress = useRef(new Animated.Value(0)).current;
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
@@ -54,6 +56,8 @@ export function IncomingSmsBanner({ message, onDismiss }: { message: string; onD
       <ScrollView style={styles.messageScroll} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
       </ScrollView>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button label="Review entry" icon="arrow-right" busy={reviewing} onPress={onReview} />
     </Animated.View>
   </View>;
 }

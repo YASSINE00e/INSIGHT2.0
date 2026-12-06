@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/auth';
 import type { Transaction } from '@/domain';
 import { EntryCard } from '@/entry-card';
-import { smsSimulationEnabled } from '@/firebase';
 import { useNotificationFeed } from '@/notifications';
 import { useClientRows } from '@/replica';
 import { useSmsAuto } from '@/sms-auto';
@@ -52,9 +51,6 @@ function ClientInbox({ uid, name, logout }: { uid: string; name: string; logout:
     <Card><SectionTitle>Quick capture</SectionTitle>
       <ActionTile label="Add a receipt" detail="Take a photo or choose a document." icon="camera" onPress={() => router.push('/upload')} />
     </Card>
-    {smsSimulationEnabled ? <Card><SectionTitle>Presentation tools</SectionTitle>
-      <ActionTile label="SMS simulation" detail="Turn a sample bank alert into a transaction." icon="message-square" onPress={() => router.push('/sms-simulation')} />
-    </Card> : null}
     {inbox.data?.length === 0 ? <EmptyState title="No transactions yet">Upload a receipt to start.</EmptyState> : null}
     {inbox.data?.length ? <><SectionTitle>Activity</SectionTitle><Row>{filters.map(option => <Pressable key={option}
       accessibilityRole="button" accessibilityState={{ selected: filter === option }} onPress={() => setFilter(option)}

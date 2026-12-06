@@ -24,10 +24,12 @@ uses Lina's account; the other clients have separate inboxes and review queues.
 
 ## 1. Capture and confirm (client)
 
-1. Select **Continue as Lina Ben Salem**. In **Inbox → Presentation tools → SMS simulation**,
-   choose **Sample 1** and press **Parse SMS**. A simulated incoming notification shows
-   the full message. Then select **Open for review** to show the merchant, amount, currency, and status.
-   Select **Confirm and send securely**. Repeat for **Sample 2** and **Sample 3**.
+1. On the client app, select **Continue as Lina Ben Salem** and leave it open.
+   In the separate web workspace, select **Use demo accountant → SMS sender**.
+   Choose **Lina Ben Salem** as the recipient, select **Sample 1**, then press
+   **Send SMS**. On the client app, the incoming banner shows the full message.
+   Tap **Review entry** to check the details, then **Confirm and send securely**.
+   Repeat for **Sample 2** and **Sample 3**.
 2. In **Upload → Browse for PDF or image**, select the two files below, one at a
    time. Press **Process receipt → Open for review**. Point out the highlighted
    low-confidence fields and the distinction between subtotal and final total.
@@ -43,7 +45,8 @@ uses Lina's account; the other clients have separate inboxes and review queues.
 
 The SMS texts are also in the [fixtures](../../backend/tests/fixtures/sms.json).
 The fictional receipts have mild tilt, texture, blur, and JPEG compression.
-The demo launcher enables the simulator; a normal client launch doesn't show it.
+The SMS sender is part of the demo web workspace. The client app receives and
+reviews alerts; it has no sender screen.
 
 ## 2. Return a correction and approve (accountant ↔ client)
 

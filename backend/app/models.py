@@ -181,6 +181,10 @@ class SmsResult(Contract):
     warnings: list[str]
 
 
+class DemoSmsReceipt(Contract):
+    entry_id: Identifier
+
+
 class DocumentResult(Contract):
     document: Document
     transactions: list[Transaction]
@@ -255,7 +259,7 @@ class Summary(Contract):
 class NotificationEvent(Contract):
     id: str
     recipient_id: str
-    kind: Literal['transaction_flagged', 'summary_published']
+    kind: Literal['transaction_flagged', 'summary_published', 'sms_received']
     entity_id: str
     created_at: datetime
     read_at: datetime | None = None

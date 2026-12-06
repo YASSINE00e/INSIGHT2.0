@@ -39,6 +39,10 @@ async function call<T>(user: User, path: string, body?: unknown, signal?: AbortS
 
 export const getClients = (user: User, signal?: AbortSignal) => call<Client[]>(user, '/accountant/clients', undefined, signal);
 
+export function sendDemoSms(user: User, clientId: string, text: string) {
+  return call<{ entryId: string }>(user, `/demo/clients/${encodeURIComponent(clientId)}/sms`, { text });
+}
+
 export function getLinkKey(user: User, clientId: string, version: string, signal: AbortSignal) {
   return call<{ keyVersion: string; key: string }>(user,
     `/accountant/clients/${encodeURIComponent(clientId)}/keys/${encodeURIComponent(version)}`, undefined, signal);

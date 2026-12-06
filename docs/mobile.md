@@ -26,18 +26,12 @@ Automatic Android SMS capture and OS push require the Flowy development build.
 
 ## Present the SMS simulation
 
-`npm run demo` enables the simulator. To enable it on a manual Expo Go launch
-against the demo services, run this from `mobile/`:
-
-```sh
-EXPO_PUBLIC_SMS_SIMULATION=1 npm start -- --lan
-```
-
-Open **Inbox → Presentation tools → SMS simulation**. Choose one of the three
-sample bank alerts in TND, USD, or EUR, or paste a test message. Press
-**Parse SMS** to animate a simulated incoming notification with the same text,
-then **Open for review**. This screen is only available when the flag is enabled
-on a demo project.
+Keep the client app open and signed in. In the separate demo web workspace,
+open **SMS sender**, select the same client as the recipient, choose a sample
+message, and press **Send SMS**. The client app animates an incoming banner
+with the original text. Tap **Review entry**, check the draft, then choose
+**Confirm and send securely**. A dismissed alert stays in **Notifications**.
+The sender is available only in the demo web workspace.
 
 ## Walk through the screens
 

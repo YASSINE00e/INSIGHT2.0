@@ -20,7 +20,7 @@ from .exchange import Exchange, ExchangeUnavailable, InvalidEnvelope
 from .firebase import DraftLocked, Firebase, LinkDenied
 from .llm import LLM
 from .models import (
-    DeliveryKey, Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkKey, LinkedClient,
+    DeliveryKey, DemoSmsReceipt, Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkKey, LinkedClient,
     PushDevice, ReviewDecision, ReviewResult, SmsInput, SmsResult, SmsSource, SubmissionEnvelope, Summary, SummaryDraft,
     SummaryPublish, SummaryRequest, Transaction, UploadSource, User,
 )
@@ -94,6 +94,14 @@ def new_transaction(
     ), key
 
 
+def prepare_sms(repo: Firebase, client_id: str, text: str, llm: LLM) -> tuple[SmsResult, str | None]:
+    fields, warnings = extract(text, 'sms', llm)
+    if not any((fields.date, fields.amount, fields.merchant, fields.direction)):
+        raise HTTPException(422, 'This does not look like a bank SMS. Paste the full payment message.')
+    transaction, key = new_transaction(repo, client_id, fields, SmsSource(text=text), warnings, datetime.now(UTC))
+    return SmsResult(transaction=transaction, warnings=warnings), key
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
 
@@ -146,12 +154,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post('/sms/parse', response_model=SmsResult, status_code=201)
     def parse_message(payload: SmsInput, user: Annotated[User, Depends(client_only)], repo: Repo, llm: Model):
-        fields, warnings = extract(payload.text, 'sms', llm)
-        if not any((fields.date, fields.amount, fields.merchant, fields.direction)):
-            raise HTTPException(422, 'This does not look like a bank SMS. Paste the full payment message.')
-        transaction, key = new_transaction(repo, user.id, fields, SmsSource(text=payload.text), warnings, datetime.now(UTC))
-        repo.save(transaction, key)
-        return SmsResult(transaction=transaction, warnings=warnings)
+        result, key = prepare_sms(repo, user.id, payload.text, llm)
+        repo.save(result.transaction, key)
+        return result
+
+    if settings.emulator:
+        @app.post('/demo/clients/{client_id}/sms', response_model=DemoSmsReceipt, status_code=201)
+        def send_demo_sms(client_id: Identifier, payload: SmsInput, user: Annotated[User, Depends(accountant_only)],
+                          repo: Repo, llm: Model):
+            repo._require_link(client_id, user.id)
+            result, key = prepare_sms(repo, client_id, payload.text, llm)
+            repo.save_demo_sms(result.transaction, key, user.id)
+            return DemoSmsReceipt(entry_id=result.transaction.id)
 
     @app.post('/documents/process', response_model=DocumentResult, status_code=201)
     def process_document(user: Annotated[User, Depends(client_only)], repo: Repo, llm: Model,

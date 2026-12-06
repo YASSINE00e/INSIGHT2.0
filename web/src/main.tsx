@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ClientWorkspace } from './ClientWorkspace';
 import { ClientsPage, ClientsProvider } from './clients';
+import { demoMode } from './firebase';
 import { Login } from './Login';
 import { ReviewQueue } from './Review';
 import { SessionProvider, useSession } from './session';
 import { WorkspaceShell } from './Shell';
+import { SmsSender } from './SmsSender';
 import { SummaryEditor } from './SummaryEditor';
 import { Loading } from './ui';
 import './styles.css';
@@ -21,6 +23,7 @@ function AccountantGate({ children }: { children: ReactNode }) {
 createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><SessionProvider>
   <AccountantGate><Routes><Route element={<WorkspaceShell />}>
     <Route index element={<ClientsPage />} />
+    {demoMode ? <Route path="demo/sms-sender" element={<SmsSender />} /> : null}
     <Route path="clients/:clientId" element={<ClientWorkspace />}>
       <Route index element={<Navigate to="review" replace />} />
       <Route path="review" element={<ReviewQueue />} />

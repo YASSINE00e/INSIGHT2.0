@@ -43,6 +43,7 @@ English messages and their expected parsed fields.
 | --- | --- | --- |
 | `GET /health` | Public | `200` process liveness. |
 | `POST /sms/parse` | Client | `201`, `{ transaction, warnings }`. Accepts `{ "text": "..." }` with 3–2,000 characters. |
+| `POST /demo/clients/{clientId}/sms` | Linked accountant, demo projects only | `201`, `{ entryId }`. Sends the supplied test bank message as a private draft with an in-app alert for the client. |
 | `POST /documents/process` | Client | `201`, `{ document, transactions, warnings }`. Accepts multipart field `file`. |
 | `PATCH /transactions/{entryId}` | Owner client | `200` with the updated draft. Accepts `{ action, fields }` for `save` or `confirm`, or `{ "action": "reject" }`. |
 | `POST /transactions/{entryId}/delivery-key` | Owner client | `200`, no-store `{ clientId, accountantId, revision, keyVersion, key }` for a confirmed draft. |

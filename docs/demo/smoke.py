@@ -110,15 +110,27 @@ def demo(browser):
     browser.text('Sign in to your account', 105)
     browser.click('Continue as Lina Ben Salem')
     browser.text('No transactions yet')
+    client_window = browser.call('GET', '/window')
+    sender_window = browser.call('POST', '/window/new', {'type': 'tab'})['handle']
+    browser.call('POST', '/window', {'handle': sender_window})
+    browser.go(ACCOUNTANT + '/demo/sms-sender')
+    browser.click('Use demo accountant')
+    browser.select('Recipient', 'demo-client')
     label = 'Encrypted entry sent to your accountant · revision {}.'
     for sample in (1, 2, 3):
-        browser.go(CLIENT + '/inbox')
-        browser.click('SMS simulation')
+        browser.call('POST', '/window', {'handle': sender_window})
         browser.click(f'Sample {sample}')
-        browser.click('Parse SMS')
-        browser.click('Open for review')
+        message = browser.js('return arguments[0].value;', browser.field('Bank message'))
+        browser.click('Send SMS')
+        browser.text('Waiting for the client to review and confirm.')
+        browser.call('POST', '/window', {'handle': client_window})
+        browser.text('New bank SMS')
+        browser.wait(lambda: browser.js('return document.querySelector("[data-testid=incoming-sms-banner]")?.textContent.includes(arguments[0]);', message),
+                     'matching SMS banner on the client')
+        browser.click('Review entry')
         browser.click('Confirm and send securely')
         browser.text(label.format(1))
+        browser.go(CLIENT + '/inbox')
 
     for name, mime in [('receipt-papeterie.jpg', 'image/jpeg'), ('invoice-marche-atlas.pdf', 'application/pdf')]:
         browser.go(CLIENT + '/upload')
@@ -127,8 +139,8 @@ def demo(browser):
         browser.text(label.format(1))
     print('PASS: three bank SMS and both shipped receipt files captured and encrypted.', flush=True)
 
+    browser.call('POST', '/window', {'handle': sender_window})
     browser.go(ACCOUNTANT + '/')
-    browser.click('Use demo accountant')
     for name in ('Amine Gharbi', 'Inès Mansouri', 'Lina Ben Salem', 'Mariem Haddad', 'Youssef Trabelsi'):
         browser.text(name)
     browser.metric('pending-count', '5', client='Lina Ben Salem')
@@ -143,6 +155,7 @@ def demo(browser):
     browser.click('Send correction request')
     browser.text('Correction sent to Lina Ben Salem.')
 
+    browser.call('POST', '/window', {'handle': client_window})
     browser.go(CLIENT + '/inbox')
     browser.click('Notifications (1 unread)')
     browser.click('Open correction')
@@ -152,6 +165,7 @@ def demo(browser):
     browser.text(label.format(2))
     print('PASS: linked accountant decrypted and flagged an entry; client sent encrypted revision 2.', flush=True)
 
+    browser.call('POST', '/window', {'handle': sender_window})
     browser.go(ACCOUNTANT + '/clients/demo-client/review')
     for merchant in ('City Taxi', 'Café Jasmin', 'Atelier Papeterie', 'PAPETERIE JASMIN', 'MARCHE ATLAS'):
         browser.click(f'Inspect {merchant}')
@@ -183,6 +197,7 @@ def demo(browser):
     browser.click('Send summary')
     browser.text('Summary sent to Lina Ben Salem.')
 
+    browser.call('POST', '/window', {'handle': client_window})
     browser.go(CLIENT + '/inbox')
     browser.click('Notifications (1 unread)')
     browser.click('Open summary')

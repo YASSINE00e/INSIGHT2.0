@@ -41,7 +41,7 @@ export interface Summary {
 export interface NotificationEvent {
   id: string;
   recipientId: string;
-  kind: 'transaction_flagged' | 'summary_published';
+  kind: 'transaction_flagged' | 'summary_published' | 'sms_received';
   entityId: string;
   createdAt: unknown;
   readAt: unknown | null;

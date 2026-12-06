@@ -153,3 +153,27 @@ def test_linked_accountant_can_publish_an_editable_summary(api):
     assert record['period'] == payload['period'] and record['readAt'] is None
     events = [row.to_dict() for row in repo.db.collection('users/demo-client/notifications').stream()]
     assert any(row['kind'] == 'summary_published' and row['entityId'] == summary['id'] for row in events)
+
+
+def test_demo_sender_creates_a_private_draft_and_recipient_alert(api):
+    repo = api.app.state.firebase
+    accountant = token('accountant@insight.test')
+    lina = token('client@insight.test')
+    amine = token('amine@insight.test')
+    recipient = 'sample-amine-gharbi'
+    path = f'/demo/clients/{recipient}/sms'
+    payload = {'text': SMS[1]['text']}
+    assert api.post(path, headers=lina, json=payload).status_code == 403
+    assert api.post('/demo/clients/unlinked/sms', headers=accountant, json=payload).status_code == 403
+    sent = api.post(path, headers=accountant, json=payload)
+    assert sent.status_code == 201, sent.text
+    entry_id = sent.json()['entryId']
+    draft = repo.transactions(recipient).document(entry_id).get().to_dict()
+    assert draft['rawSource'] == {'kind': 'sms', 'text': payload['text']}
+    assert draft['status'] == 'pending_client' and draft['amount'] == '12.99'
+    assert not repo.submissions(recipient).document(entry_id).get().exists
+    assert not repo.transactions('demo-client').document(entry_id).get().exists
+    event = repo.db.document(f'users/{recipient}/notifications/{entry_id}').get().to_dict()
+    assert (event['kind'], event['recipientId'], event['entityId'], event['readAt']) == ('sms_received', recipient, entry_id, None)
+    assert api.post(f'/notifications/{entry_id}/read', headers=lina).status_code == 404
+    assert api.post(f'/notifications/{entry_id}/read', headers=amine).status_code == 204

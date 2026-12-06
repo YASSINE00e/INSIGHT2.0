@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, LogOut, ShieldCheck } from 'lucide-react';
+import { BriefcaseBusiness, LogOut, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { demoMode } from './firebase';
@@ -24,6 +24,7 @@ export function WorkspaceShell() {
       <Link to="/" className="brand-link" aria-label="Flowy home"><Brand /></Link>
       <nav className="rail-links" aria-label="Main navigation"><p className="rail-caption">Workspace</p>
         <NavLink to="/" className="rail-link"><BriefcaseBusiness size={18} aria-hidden="true" /> Clients</NavLink>
+        {demoMode ? <NavLink to="/demo/sms-sender" className="rail-link"><MessageSquareText size={18} aria-hidden="true" /> SMS sender</NavLink> : null}
       </nav>
       <div className="rail-foot"><ShieldCheck size={18} aria-hidden="true" /><span>{demoMode ? 'Demo workspace' : 'Accountant workspace'}</span></div>
     </aside>

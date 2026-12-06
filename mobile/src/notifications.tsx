@@ -18,7 +18,9 @@ export function NotificationProvider({ user, children }: { user: User; children:
   const open = useCallback(async (event: NotificationEvent) => {
     if (event.recipientId !== user.uid || !/^[A-Za-z0-9_-]{1,128}$/.test(event.entityId)) return;
     if (!event.readAt) await markEventRead(user, event.id);
-    if (event.kind === 'transaction_flagged') router.push({ pathname: '/entry/[id]', params: { id: event.entityId } });
+    if (event.kind === 'transaction_flagged' || event.kind === 'sms_received') {
+      router.push({ pathname: '/entry/[id]', params: { id: event.entityId } });
+    }
     else if (event.kind === 'summary_published') router.push({ pathname: '/summaries', params: { highlight: event.entityId } });
   }, [router, user]);
 

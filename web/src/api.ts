@@ -14,6 +14,7 @@ async function call<T>(user: User, path: string, body?: unknown, signal?: AbortS
       method: body === undefined ? 'GET' : 'POST',
       headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
+      cache: 'no-store',
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
     });
     const payload = await response.json().catch(() => null);
@@ -31,6 +32,11 @@ async function call<T>(user: User, path: string, body?: unknown, signal?: AbortS
 }
 
 export const getClients = (user: User, signal?: AbortSignal) => call<Client[]>(user, '/accountant/clients', undefined, signal);
+
+export function getLinkKey(user: User, clientId: string, version: string, signal: AbortSignal) {
+  return call<{ keyVersion: string; key: string }>(user,
+    `/accountant/clients/${encodeURIComponent(clientId)}/keys/${encodeURIComponent(version)}`, undefined, signal);
+}
 
 export type Decision = { action: 'approve'; expectedRevision: number }
   | { action: 'flag'; expectedRevision: number; reason: FlagReason; comment: string };

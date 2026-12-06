@@ -30,6 +30,7 @@ export interface ReviewRow {
   accountantComment: string | null;
   flagReason: FlagReason | null;
   createdAt: number;
+  updatedAt: number | null;
   fields: ReviewFields | null;
 }
 

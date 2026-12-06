@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { decide, errorText, type Decision } from './api';
 import { FeedState, useWorkspace } from './ClientWorkspace';
 import { useClients } from './clients';
+import { ReviewGuidance, SubmissionDetails, TransactionDetails } from './ReviewDetails';
 import { ReviewEvidence } from './ReviewEvidence';
 import { reviewLabels, type FlagReason, type ReviewRow, type ReviewStatus } from './types';
 import { Button, Empty, Notice } from './ui';
@@ -22,7 +23,8 @@ export function ReviewQueue() {
   const list = useMemo(() => (rows ?? []).filter(row =>
       (filters.status === 'all' || row.status === filters.status)
       && (filters.source === 'all' || row.fields?.source === filters.source)
-      && (!normalized || `${row.fields?.merchant ?? ''} ${row.fields?.currency ?? ''}`.toLowerCase().includes(normalized))),
+      && (!normalized || [row.id, row.fields?.merchant, row.fields?.currency, row.fields?.date, row.fields?.category]
+        .join(' ').toLowerCase().includes(normalized))),
   [rows, filters.status, filters.source, normalized]);
   const active = rows?.find(row => row.id === selected);
   const hasFilters = filters.term !== '' || filters.status !== 'all' || filters.source !== 'all';
@@ -53,7 +55,7 @@ export function ReviewQueue() {
         <label>Source<select value={filters.source} onChange={event => setFilters({ ...filters, source: event.target.value as Filters['source'] })}>
           <option value="all">All sources</option><option value="sms">Bank SMS</option><option value="upload">Receipt</option>
         </select></label>
-        <label>Search<input type="search" placeholder="Merchant or currency" value={filters.term} onChange={event => setFilters({ ...filters, term: event.target.value })} /></label>
+        <label>Search<input type="search" placeholder="Merchant, date, category or reference" value={filters.term} onChange={event => setFilters({ ...filters, term: event.target.value })} /></label>
       </div>
       {success ? <Notice tone="success">{success}</Notice> : null}
       <FeedState />
@@ -86,7 +88,7 @@ function Status({ row }: { row: ReviewRow }) { return <span className={`pill pil
 function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cached: boolean; onClose: () => void; onDecision: (decision: Decision) => Promise<void> }) {
   const { user, client } = useWorkspace();
   const [flagging, setFlagging] = useState(false);
-  const [reason, setReason] = useState<FlagReason>('wrong');
+  const [reason, setReason] = useState<FlagReason>(row.shareSource ? 'wrong' : 'missing');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -102,7 +104,6 @@ function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cach
   }, []);
   useEffect(() => { if (flagging) commentField.current?.focus(); }, [flagging]);
   const fields = row.fields;
-  const scores = Object.entries(fields?.confidence ?? {}).filter(([field, value]) => field !== 'time' && value < .78);
 
   async function submit(action: 'approve' | 'flag') {
     setError(''); setBusy(true);
@@ -114,30 +115,37 @@ function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cach
 
   return <dialog ref={dialog} className="inspection-dialog" aria-labelledby={title} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="inspection form-stack">
-    <div className="section-head"><div><p className="eyebrow">Revision {row.revision}</p><h2 id={title} ref={heading} tabIndex={-1}>{fields?.merchant || 'Submission details'}</h2></div>
-      <div className="flex items-center gap-2"><Status row={row} />
-        <Button variant="secondary" disabled={busy} aria-label="Close inspection" onClick={onClose}><X size={16} /></Button></div></div>
-    {fields ? <dl className="inspection-fields">
-      <div><dt>Amount</dt><dd>{fields.amount} {fields.currency}</dd></div><div><dt>Date</dt><dd>{fields.date} {fields.time ?? ''}</dd></div>
-      <div><dt>Direction</dt><dd>{fields.direction}</dd></div><div><dt>Category</dt><dd>{fields.category}</dd></div>
-    </dl> : <Notice tone="warning">The financial details are not available for review yet.</Notice>}
-    {fields ? <ReviewEvidence user={user} clientId={client.id} entryId={row.id} revision={row.revision}
-      source={fields.source} shared={row.shareSource} /> : null}
-    {scores.length ? <Notice tone="warning">Low confidence: {scores.map(([field, score]) => `${field} (${Math.round(score * 100)}%)`).join(', ')}.</Notice> : null}
-    {row.accountantComment ? <Notice tone="warning">{row.flagReason === 'missing' ? 'Missing information' : 'Correction requested'}: {row.accountantComment}</Notice> : null}
-    {error ? <Notice tone="error">{error}</Notice> : null}
-    {row.status === 'sent' && fields ? flagging ? <form className="form-stack" onSubmit={event => { event.preventDefault(); if (comment.trim() && !busy) void submit('flag'); }}>
-      <label>What needs attention?<select disabled={busy} value={reason} onChange={event => setReason(event.target.value as FlagReason)}>
-        <option value="wrong">Incorrect information</option><option value="missing">Missing information</option>
-      </select></label>
-      <label>Comment for the client<textarea ref={commentField} rows={3} required maxLength={1000} value={comment} disabled={busy}
-        onChange={event => setComment(event.target.value)} placeholder="Explain what to fix or what information is missing." /></label>
-      <div className="flex flex-wrap gap-2"><Button type="submit" variant="warning" loading={busy} disabled={!comment.trim() || cached}>Send correction request</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => setFlagging(false)}>Cancel</Button></div>
-    </form> : <div className="flex flex-wrap gap-2">
-      <Button loading={busy} disabled={cached} onClick={() => void submit('approve')}><Check size={17} /> Approve entry</Button>
-      <Button variant="warning" disabled={busy || cached} onClick={() => setFlagging(true)}><Flag size={16} /> Request correction</Button>
-    </div> : null}
+      <div className="section-head">
+        <div><p className="eyebrow">Revision {row.revision}</p><h2 id={title} ref={heading} tabIndex={-1}>{fields?.merchant || 'Submission details'}</h2></div>
+        <div className="flex items-center gap-2"><Status row={row} />
+          <Button variant="secondary" disabled={busy} aria-label="Close inspection" onClick={onClose}><X size={16} /></Button></div>
+      </div>
+      <ReviewGuidance row={row} cached={cached} />
+      {fields ? <div className="inspection-comparison">
+        <TransactionDetails fields={fields} />
+        <ReviewEvidence user={user} clientId={client.id} entryId={row.id} revision={row.revision}
+          source={fields.source} shared={row.shareSource} />
+      </div> : null}
+      <SubmissionDetails row={row} clientName={client.displayName} />
+      {row.accountantComment ? <Notice tone="warning">
+        <strong>{row.flagReason === 'missing' ? 'Missing information' : 'Correction requested'}:</strong> {row.accountantComment}
+      </Notice> : null}
+      {row.status === 'sent' && fields ? <section className="inspection-section" aria-label="Review decision">
+        <h3>Review decision</h3>
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        {flagging ? <form className="form-stack" onSubmit={event => { event.preventDefault(); if (comment.trim() && !busy) void submit('flag'); }}>
+          <label>What needs attention?<select disabled={busy} value={reason} onChange={event => setReason(event.target.value as FlagReason)}>
+            <option value="wrong">Incorrect information</option><option value="missing">Missing information</option>
+          </select></label>
+          <label>Comment for the client<textarea ref={commentField} rows={3} required maxLength={1000} value={comment} disabled={busy}
+            onChange={event => setComment(event.target.value)} placeholder="Name the field to fix, the expected value, or the document to send." /></label>
+          <div className="flex flex-wrap gap-2"><Button type="submit" variant="warning" loading={busy} disabled={!comment.trim() || cached}>Send correction request</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setFlagging(false)}>Cancel</Button></div>
+        </form> : <div className="flex flex-wrap gap-2">
+          <Button loading={busy} disabled={cached} onClick={() => void submit('approve')}><Check size={17} /> Approve entry</Button>
+          <Button variant="warning" disabled={busy || cached} onClick={() => setFlagging(true)}><Flag size={16} /> Request correction</Button>
+        </div>}
+      </section> : null}
     </div>
   </dialog>;
 }

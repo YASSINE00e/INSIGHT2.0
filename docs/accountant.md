@@ -16,9 +16,12 @@ the full workflow, skip these fixtures and [send an encrypted client capture](se
 1. **Linked clients:** open **Lina Ben Salem** to see the review queue. The Clients
    page counts entries submitted for review, flagged, and approved. It does
    not include the client's private drafts.
-2. **Review queue:** filter by status or source, or search by merchant or
-   currency. Inspect **Atlas Grocer** and approve it. Inspect **Metro Parking**,
-   choose **Request correction**, select **Missing information**, and ask for
+2. **Review queue:** filter by status or source, or search by merchant, currency,
+   date, category, or entry reference. **Inspect** shows the submitted fields,
+   available confidence scores, submission timestamps, and the recommended next
+   step. Use **View original source** on a shared entry to compare the details
+   with the original SMS or document. Inspect **Atlas Grocer** and approve it.
+   Inspect **Metro Parking**, choose **Request correction**, select **Missing information**, and ask for
    the original parking receipt. The comment appears in the client app's
    **Feedback** screen. The client can correct the fields and send a new
    encrypted revision for review.

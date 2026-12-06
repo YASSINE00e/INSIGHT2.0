@@ -132,7 +132,7 @@ function toRow(id: string, data: DocumentData, clientId: string, accountantId: s
   return { id, status: data.status, revision: data.revision, shareSource: data.shareSource === true,
     accountantComment: typeof data.accountantComment === 'string' ? data.accountantComment : null,
     flagReason: data.flagReason === 'wrong' || data.flagReason === 'missing' ? data.flagReason : null,
-    createdAt: data.createdAt?.toMillis?.() ?? 0, fields: null };
+    createdAt: data.createdAt?.toMillis?.() ?? 0, updatedAt: data.updatedAt?.toMillis?.() ?? null, fields: null };
 }
 
 export function FeedState() {

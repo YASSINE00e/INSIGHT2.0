@@ -4,8 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/auth';
 import type { Transaction } from '@/domain';
 import { EntryCard } from '@/entry-card';
+import { smsSimulationEnabled } from '@/firebase';
 import { useNotificationFeed } from '@/notifications';
 import { useClientRows } from '@/replica';
+import { useSmsAuto } from '@/sms-auto';
 import { ActionTile, Body, Button, Card, EmptyState, Loading, Notice, Page, Row, SectionTitle, color } from '@/ui';
 
 const filters = ['All entries', 'Needs attention', 'With accountant'] as const;
@@ -21,6 +23,7 @@ export default function Inbox() {
 
 function ClientInbox({ uid, name, logout }: { uid: string; name: string; logout: () => Promise<void> }) {
   const router = useRouter();
+  const autoCapture = useSmsAuto();
   const unread = useNotificationFeed()?.unread ?? 0;
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -47,15 +50,18 @@ function ClientInbox({ uid, name, logout }: { uid: string; name: string; logout:
       <Text style={styles.metricValue}>{count}</Text><Body>Needs attention</Body></View>
       <View style={styles.metric}><Text style={styles.metricValue}>{shared}</Text><Body>With accountant</Body></View></View> : null}
     <Card><SectionTitle>Quick capture</SectionTitle>
-      <ActionTile label="Capture bank SMS" detail="Paste a bank alert to extract the details." icon="message-square" onPress={() => router.push('/sms')} />
       <ActionTile label="Add a receipt" detail="Take a photo or choose a document." icon="camera" onPress={() => router.push('/upload')} />
     </Card>
-    {inbox.data?.length === 0 ? <EmptyState title="No transactions yet">Capture a bank SMS or upload a receipt to start.</EmptyState> : null}
+    {smsSimulationEnabled ? <Card><SectionTitle>Presentation tools</SectionTitle>
+      <ActionTile label="SMS simulation" detail="Turn a sample bank alert into a transaction." icon="message-square" onPress={() => router.push('/sms-simulation')} />
+    </Card> : null}
+    {inbox.data?.length === 0 ? <EmptyState title="No transactions yet">Upload a receipt to start.</EmptyState> : null}
     {inbox.data?.length ? <><SectionTitle>Activity</SectionTitle><Row>{filters.map(option => <Pressable key={option}
       accessibilityRole="button" accessibilityState={{ selected: filter === option }} onPress={() => setFilter(option)}
       style={[styles.filter, filter === option && styles.selected]}><Text style={[styles.filterLabel, filter === option && styles.selectedLabel]}>{option}</Text></Pressable>)}</Row>
       {visible?.length === 0 ? <EmptyState title="No entries in this view">Choose another filter to see more transactions.</EmptyState> : null}
       {visible?.map(entry => <EntryCard entry={entry} key={entry.id} />)}</> : null}
+    {autoCapture?.available ? <Button label="Bank alert settings" icon="settings" variant="secondary" onPress={() => router.push('/bank-alert-settings')} /> : null}
     {logoutError ? <Notice tone="error">{logoutError}</Notice> : null}
     <Button label="Sign out" icon="log-out" variant="secondary" busy={signingOut} onPress={() => void signOut()} />
   </Page>;

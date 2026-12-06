@@ -3,6 +3,7 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'demo-insight';
 export const demoMode = projectId.startsWith('demo-');
+export const smsSimulationEnabled = demoMode && process.env.EXPO_PUBLIC_SMS_SIMULATION === '1';
 export const authEmulatorUrl = demoMode
   ? process.env.EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL || 'http://127.0.0.1:9099'
   : null;

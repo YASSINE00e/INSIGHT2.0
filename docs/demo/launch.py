@@ -52,7 +52,7 @@ def settings(with_llm, languages):
                'FIREBASE_STORAGE_EMULATOR_HOST': '127.0.0.1:9199', 'API_URL': 'http://127.0.0.1:8000'}
     web = os.environ | {f'VITE_{key}': val for key, val in browser.items()}
     mobile = os.environ | {f'EXPO_PUBLIC_{key}': val for key, val in browser.items()} | {
-        'CI': '1', 'EXPO_OFFLINE': '1', 'EXPO_NO_TELEMETRY': '1',
+        'CI': '1', 'EXPO_OFFLINE': '1', 'EXPO_NO_TELEMETRY': '1', 'EXPO_PUBLIC_SMS_SIMULATION': '1',
     }
     return env, web, mobile
 

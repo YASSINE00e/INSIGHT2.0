@@ -112,7 +112,8 @@ def demo(browser):
     browser.text('No transactions yet')
     label = 'Encrypted entry sent to your accountant · revision {}.'
     for sample in (1, 2, 3):
-        browser.go(CLIENT + '/sms')
+        browser.go(CLIENT + '/inbox')
+        browser.click('SMS simulation')
         browser.click(f'Sample {sample}')
         browser.click('Parse SMS')
         browser.click('Open for review')

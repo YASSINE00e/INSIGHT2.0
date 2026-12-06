@@ -24,8 +24,8 @@ uses Lina's account; the other clients have separate inboxes and review queues.
 
 ## 1. Capture and confirm (client)
 
-1. Select **Continue as Lina Ben Salem**. In **SMS**, choose **Sample 1**, press **Parse SMS**,
-   and **Open for review**. Show the merchant, amount, currency, and status.
+1. Select **Continue as Lina Ben Salem**. In **Inbox → Presentation tools → SMS simulation**,
+   choose **Sample 1**, press **Parse SMS**, and **Open for review**. Show the merchant, amount, currency, and status.
    Select **Confirm and send securely**. Repeat for **Sample 2** and **Sample 3**.
 2. In **Upload → Browse for PDF or image**, select the two files below, one at a
    time. Press **Process receipt → Open for review**. Point out the highlighted
@@ -42,6 +42,7 @@ uses Lina's account; the other clients have separate inboxes and review queues.
 
 The SMS texts are also in the [fixtures](../../backend/tests/fixtures/sms.json).
 The fictional receipts have mild tilt, texture, blur, and JPEG compression.
+The demo launcher enables the simulator; a normal client launch doesn't show it.
 
 ## 2. Return a correction and approve (accountant ↔ client)
 

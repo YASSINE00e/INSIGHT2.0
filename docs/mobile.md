@@ -20,27 +20,38 @@ on Android or the Camera app on iOS. Allow local network access if prompted.
 Expo Go uses links starting with `exp://`. If you see `exp+insight-client://`,
 the server is targeting the installed Flowy development build. Restart it with
 `npm start`; use `npm run start:dev` when you want the development build instead.
-Use **Continue as Lina Ben Salem** to test pasting an SMS, capturing or uploading
-a receipt, and sending an encrypted entry. In-app notifications work in Expo Go.
+Use **Continue as Lina Ben Salem** to test capturing or uploading a receipt and
+sending an encrypted entry. In-app notifications work in Expo Go.
 Automatic Android SMS capture and OS push require the Flowy development build.
+
+## Present the SMS simulation
+
+`npm run demo` enables the simulator. To enable it on a manual Expo Go launch
+against the demo services, run this from `mobile/`:
+
+```sh
+EXPO_PUBLIC_SMS_SIMULATION=1 npm start -- --lan
+```
+
+Open **Inbox → Presentation tools → SMS simulation**. Choose one of the three
+sample bank alerts in TND, USD, or EUR, or paste a test message. Press
+**Parse SMS → Open for review** to continue the demo. This separate screen is
+only available when the flag is enabled on a demo project.
 
 ## Walk through the screens
 
 1. **Sign in** as `client@insight.test` using `insight-local-demo`, or select
    **Continue as Lina Ben Salem**. The accountant account is redirected to a sign-in
    message explaining that it belongs in the accountant web app.
-2. **SMS:** copy and paste a bank alert, or try the three synthetic French and
-   English samples. Press **Parse SMS**, then **Open for review**. The sample
-   set covers TND, EUR and USD.
-3. **Upload:** take a photo, select an image from the gallery, or browse for a
+2. **Upload:** take a photo, select an image from the gallery, or browse for a
    PDF or image. Press **Process receipt** and review the OCR warnings. On a
    desktop browser the camera picker depends on browser and hardware support;
    use the file picker to demo document processing there.
-4. **Inbox and validation:** open an entry to inspect the fields. Confidence
+3. **Inbox and validation:** open an entry to inspect the fields. Confidence
    under 78% is highlighted. You can save an incomplete draft, confirm a
    complete entry and send it securely, or reject it. If sending fails, the
    confirmed draft stays private until you retry delivery.
-5. **Feedback and summaries:** open an accountant's correction and confirm your
+4. **Feedback and summaries:** open an accountant's correction and confirm your
    change and send a new revision, or read a published summary and mark it as
    read. For an optional UI-only fixture, run in `backend/` with emulators on:
 
@@ -59,8 +70,8 @@ The Android development build includes a local Expo module. It requests
 payment/refund wording, and filters out authentication codes. It does not read
 SMS history. It keeps up to 25 authorized alerts in the app's private local
 queue and sends them to the parser while the client is signed in and the app is
-in the foreground. Disabling capture or signing out clears the queue. Expo Go,
-iOS, and the browser use paste instead.
+in the foreground. Disabling capture or signing out clears the queue. The
+presentation simulator also works in Expo Go, on iOS, and in the browser.
 
 With the Android SDK set up, start an emulator or connect a device over USB.
 You can keep the default `127.0.0.1` addresses by forwarding the ports. Run from
@@ -73,14 +84,14 @@ adb reverse tcp:8080 tcp:8080
 npm run android
 ```
 
-On an Android emulator, open the app's **SMS** tab, enter `+21612345678` and
+On an Android emulator, open **Inbox → Bank alert settings**, enter `+21612345678` and
 grant SMS permission. Simulate an incoming SMS with:
 
 ```sh
 adb emu sms send +21612345678 'Demo Bank: Payment of EUR 18.40 at City Taxi on 2026-11-09 at 7:06 PM.'
 ```
 
-For the iOS simulator on macOS, run `npm run ios` and use the paste flow. On a
+For the iOS simulator on macOS, run `npm run ios`. On a
 physical device without USB forwarding, set the public emulator/API URLs in
 `mobile/.env` to the dev machine's LAN IP and bind the emulator ports and API to
 the trusted test network. With a real Firebase project, the app skips emulator

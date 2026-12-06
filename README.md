@@ -18,8 +18,9 @@ details, the source, and any correction request together on the same entry.
 
 ## How it works
 
-1. **Capture.** Paste a bank SMS, take a receipt photo, or upload an invoice.
-   Flowy suggests details such as the merchant, date, amount, and currency.
+1. **Capture.** Take a receipt photo or upload an invoice. In the demo, use
+   **SMS simulation** to try a sample bank alert. Flowy suggests details such
+   as the merchant, date, amount, and currency.
 2. **Check and send.** Review the draft, correct anything that looks wrong, and
    confirm it. Your linked accountant receives the details and can open the
    original SMS, receipt image, or PDF alongside them.
@@ -39,7 +40,7 @@ After approval, the report uses **14.25 USD**.
 
 | Client app | Accountant workspace |
 | --- | --- |
-| Capture an SMS or document, then edit or reject the draft before sending. | Open a linked client’s review queue and see what is pending, flagged, or approved. |
+| Upload a document, then edit or reject the draft before sending. | Open a linked client’s review queue and see what is pending, flagged, or approved. |
 | See which details Flowy is less certain about and may need a closer look. | Inspect the amount, currency, date and time, merchant, category, and original source. |
 | Receive correction requests and see which entries are with the accountant. | See approved spending by category, monthly trends, top merchants, and cash flow. |
 | Read the accountant’s summaries and feedback. | Write a summary from scratch or edit a suggested draft before sending it. |
@@ -100,9 +101,10 @@ You can also [try the client app on your phone using Expo Go](docs/mobile.md#tes
 - Flowy supports **TND, EUR, and USD** and reports each currency separately.
 - Upload one receipt or invoice per file. Blurry or unusual documents may need
   manual correction.
-- You can paste SMS alerts and read in-app notifications in the browser or
-  Expo Go. Automatic Android SMS capture and phone push notifications require
-  a development build and device setup.
+- In-app notifications work in the browser and Expo Go. For presentations, the
+  demo launcher enables **Inbox → Presentation tools → SMS simulation** on a
+  separate screen. Automatic Android SMS capture and phone push notifications
+  require a development build and device setup.
 - The default demo reads sample documents and creates a labeled summary
   template. A connected AI provider is optional.
 

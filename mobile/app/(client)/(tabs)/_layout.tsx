@@ -5,7 +5,7 @@ import { Icon, color, type IconName } from '@/ui';
 
 const tabs: Record<string, { label: string; icon: IconName }> = {
   inbox: { label: 'Inbox', icon: 'inbox' }, upload: { label: 'Upload', icon: 'camera' },
-  sms: { label: 'SMS', icon: 'message-square' }, feedback: { label: 'Feedback', icon: 'flag' },
+  feedback: { label: 'Feedback', icon: 'flag' },
   summaries: { label: 'Summaries', icon: 'file-text' },
 };
 
@@ -22,7 +22,6 @@ export default function ClientTabs() {
   })}>
     <Tabs.Screen name="inbox" />
     <Tabs.Screen name="upload" />
-    <Tabs.Screen name="sms" />
     <Tabs.Screen name="feedback" />
     <Tabs.Screen name="summaries" />
   </Tabs>;

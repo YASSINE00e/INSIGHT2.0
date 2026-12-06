@@ -52,7 +52,7 @@ export function SmsAutoProvider({ user, children }: { user: User; children: Reac
           }
           await module.acknowledge(user.uid, item.id);
         }
-        if (active && unreadable) setMessage('Some bank alerts could not be recognized. Paste those messages manually.');
+        if (active && unreadable) setMessage('Some bank alerts could not be recognized and were not added.');
         else if (active && imported) setMessage(`${imported} new bank ${imported === 1 ? 'alert' : 'alerts'} added to the inbox.`);
       } catch (cause) { if (active) setMessage(`Auto-capture paused: ${errorMessage(cause)} Pending alerts will retry.`); }
       finally { running = false; if (active) setSyncing(false); }
@@ -70,7 +70,7 @@ export function SmsAutoProvider({ user, children }: { user: User; children: Reac
       throw new Error('Enter 1–12 exact bank sender names or phone numbers, separated by commas.');
     }
     const permission = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECEIVE_SMS);
-    if (permission !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('SMS permission was denied. You can still paste bank alerts.');
+    if (permission !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('SMS permission was denied. Automatic capture is still off.');
     await native.configure(user.uid, values);
     setSenders(values);
     setMessage('Automatic capture is on for the selected senders.');
@@ -80,7 +80,7 @@ export function SmsAutoProvider({ user, children }: { user: User; children: Reac
     await clearAutoCapture(user.uid);
     setSenders([]);
     setSyncing(false);
-    setMessage('Automatic capture is off. You can still paste SMS text.');
+    setMessage('Automatic capture is off.');
   }
 
   return <AutoContext.Provider value={{ available: !!native, senders, syncing, message, enable, disable }}>{children}</AutoContext.Provider>;

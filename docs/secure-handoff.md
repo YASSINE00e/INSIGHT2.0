@@ -7,7 +7,7 @@ empty review queue. No LLM or OS push credentials are needed for this walkthroug
 1. On the client, capture a sample SMS or upload a receipt. Review the fields and
    select **Confirm and send securely**. If sending fails, the private draft stays
    confirmed and offers **Retry secure delivery**.
-2. On the accountant web app, open **Demo Client → Review queue**. The browser
+2. On the accountant web app, open **Lina Ben Salem → Review queue**. The browser
    decrypts the submission. Inspect it, choose **Request correction**, add a
    reason and a comment, and send the request.
 3. Back on the client, open **Notifications → Open correction**. Fix the entry

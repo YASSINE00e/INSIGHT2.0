@@ -8,11 +8,23 @@ approved financial activity.
 From the repo root, run `npm run demo -- --install` the first time, then
 `npm run demo` for each fresh round. Use [client preview](http://localhost:8081)
 and [accountant workspace](http://localhost:5173) in two tabs. The launcher seeds
-one linked pair and an empty review queue. The default demo requires no keys.
+five fictional clients linked to one accountant, with empty review queues. The
+default demo requires no keys.
+
+| Client | Emulator sign-in |
+| --- | --- |
+| Lina Ben Salem | `client@insight.test` |
+| Amine Gharbi | `amine@insight.test` |
+| Inès Mansouri | `ines@insight.test` |
+| Mariem Haddad | `mariem@insight.test` |
+| Youssef Trabelsi | `youssef@insight.test` |
+
+All five use the emulator-only password `insight-local-demo`. The walkthrough
+uses Lina's account; the other clients have separate inboxes and review queues.
 
 ## 1. Capture and confirm (client)
 
-1. Select **Use demo client**. In **SMS**, choose **Sample 1**, press **Parse SMS**,
+1. Select **Continue as Lina Ben Salem**. In **SMS**, choose **Sample 1**, press **Parse SMS**,
    and **Open for review**. Show the merchant, amount, currency, and status.
    Select **Confirm and send securely**. Repeat for **Sample 2** and **Sample 3**.
 2. In **Upload → Browse for PDF or image**, select the two files below, one at a
@@ -33,7 +45,7 @@ The fictional receipts have mild tilt, texture, blur, and JPEG compression.
 
 ## 2. Return a correction and approve (accountant ↔ client)
 
-1. Switch tabs. Select **Use demo accountant → Open Demo Client**. Show the five
+1. Switch tabs. Select **Use demo accountant → Open Lina Ben Salem**. Show the five
    pending entries. Explain that the mobile app encrypted the reviewed fields
    and the linked accountant's browser decrypted them for review.
 2. **Inspect City Taxi → Request correction → Incorrect information**. Enter

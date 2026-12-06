@@ -50,7 +50,7 @@ export default function LoginScreen() {
         onPress={() => setShowPassword(value => !value)} disabled={busy} variant="secondary" /></Row>
       <Button label="Sign in" icon="arrow-right" onPress={() => void login()} disabled={!email.trim() || !password} busy={busy} />
       {demoMode ? <><Body>Try the workflow with synthetic financial records.</Body>
-        <Button label="Use demo client" onPress={() => void login(true)} disabled={busy} variant="secondary" /></> : null}
+        <Button label="Continue as Lina Ben Salem" onPress={() => void login(true)} disabled={busy} variant="secondary" /></> : null}
     </Card> : null}
     {session.state === 'blocked' || session.state === 'error' ? <Card>
       <Notice tone="warning">{session.message}</Notice>

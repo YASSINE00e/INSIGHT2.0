@@ -29,11 +29,12 @@ stop the services. No Firebase account, bank data, or LLM key is required.
 
 | Open | Demo access |
 | --- | --- |
-| [Expo client preview](http://localhost:8081) | **Use demo client**, or `client@insight.test` |
+| [Expo client preview](http://localhost:8081) | **Continue as Lina Ben Salem**, or `client@insight.test` |
 | [Accountant web app](http://localhost:5173) | **Use demo accountant**, or `accountant@insight.test` |
 | [FastAPI docs](http://127.0.0.1:8000/docs) | Firebase ID token for authenticated routes |
 
-Both emulator accounts use `insight-local-demo`. Follow the [five-entry demo
+All emulator accounts use `insight-local-demo`. The [demo roster](docs/demo/README.md)
+lists the five linked sample clients. Follow the [five-entry demo
 script](docs/demo/README.md) with the bundled [receipt photo](docs/demo/receipts/receipt-papeterie.jpg)
 and [scanned PDF](docs/demo/receipts/invoice-marche-atlas.pdf). The script covers
 capture, encrypted delivery, flagging and correction, approval, charts, and a

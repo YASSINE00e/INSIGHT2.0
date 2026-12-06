@@ -105,8 +105,14 @@ def test_review_checks_role_link_and_revision_and_updates_the_client_inbox(api):
     seed_accountant_fixtures(repo)
     accountant, client = token('accountant@insight.test'), token('client@insight.test')
     clients_route = '/accountant/clients'
-    before = api.get(clients_route, headers=accountant).json()
-    assert before == [{'id': 'demo-client', 'displayName': 'Demo Client', 'counts': {'pending': 3, 'flagged': 1, 'approved': 10}}]
+    roster = api.get(clients_route, headers=accountant).json()
+    assert [row['displayName'] for row in roster] == [
+        'Amine Gharbi', 'Inès Mansouri', 'Lina Ben Salem', 'Mariem Haddad', 'Youssef Trabelsi',
+    ]
+    before = {row['id']: row['counts'] for row in roster}
+    assert before['demo-client'] == {'pending': 3, 'flagged': 1, 'approved': 10}
+    assert all(counts == {'pending': 0, 'flagged': 0, 'approved': 0}
+               for uid, counts in before.items() if uid != 'demo-client')
     assert api.get(clients_route, headers=client).status_code == 403
     prefix = clients_route + '/demo-client/submissions/'
     approve = {'action': 'approve', 'expectedRevision': 1}
@@ -126,7 +132,7 @@ def test_review_checks_role_link_and_revision_and_updates_the_client_inbox(api):
     assert (own_draft['status'], own_draft['accountantComment']) == ('flagged', flag['comment'])
     events = [row.to_dict() for row in repo.db.collection('users/demo-client/notifications').stream()]
     assert any(row['kind'] == 'transaction_flagged' and row['entityId'] == 'demo-submission-12' for row in events)
-    counts = api.get(clients_route, headers=accountant).json()[0]['counts']
+    counts = next(row['counts'] for row in api.get(clients_route, headers=accountant).json() if row['id'] == 'demo-client')
     assert counts == {'pending': 1, 'flagged': 2, 'approved': 11}
 
 

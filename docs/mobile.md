@@ -7,8 +7,8 @@ emulator; do not reuse those fixture credentials in a real Firebase project.
 
 ## Walk through the screens
 
-1. **Sign in** as `client@insight.test` using `insight-local-demo`, or pick the
-   demo-client button. The accountant account is redirected to a sign-in
+1. **Sign in** as `client@insight.test` using `insight-local-demo`, or select
+   **Continue as Lina Ben Salem**. The accountant account is redirected to a sign-in
    message explaining that it belongs in the accountant web app.
 2. **SMS:** copy and paste a bank alert, or try the three synthetic French and
    English samples. Press **Parse SMS**, then **Open for review**. The sample

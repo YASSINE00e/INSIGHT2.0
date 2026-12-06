@@ -68,8 +68,10 @@ class Browser:
             el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));''',
                 self.field(label), value)
 
-    def metric(self, name, value):
-        self.wait(lambda: self.js(r'return document.querySelector(`[data-testid="${arguments[0]}"]`)?.innerText.replace(/\s/g, " ");', name) == value,
+    def metric(self, name, value, client=None):
+        self.wait(lambda: self.js(r'''const [name, client] = arguments;
+            const scope = client ? Array.from(document.querySelectorAll('article')).find(card => card.querySelector('h2')?.textContent === client) : document;
+            return scope?.querySelector(`[data-testid="${name}"]`)?.innerText.replace(/\s/g, ' ');''', name, client) == value,
                   f'{name} = {value}')
 
     def receipt(self, name, mime):
@@ -106,7 +108,7 @@ class Browser:
 def demo(browser):
     browser.go(CLIENT + '/')
     browser.text('Sign in to your account', 105)
-    browser.click('Use demo client')
+    browser.click('Continue as Lina Ben Salem')
     browser.text('No transactions yet')
     label = 'Encrypted entry sent to your accountant · revision {}.'
     for sample in (1, 2, 3):
@@ -126,15 +128,17 @@ def demo(browser):
 
     browser.go(ACCOUNTANT + '/')
     browser.click('Use demo accountant')
-    browser.metric('pending-count', '5')
-    browser.click('Open Demo Client')
+    for name in ('Amine Gharbi', 'Inès Mansouri', 'Lina Ben Salem', 'Mariem Haddad', 'Youssef Trabelsi'):
+        browser.text(name)
+    browser.metric('pending-count', '5', client='Lina Ben Salem')
+    browser.click('Open Lina Ben Salem')
     browser.click('Inspect City Taxi')
     browser.text('12.99 USD')
     browser.click('Request correction')
     comment = 'Change the taxi total to 14.25 USD.'
     browser.fill('Comment for the client', comment)
     browser.click('Send correction request')
-    browser.text('Correction sent to Demo Client.')
+    browser.text('Correction sent to Lina Ben Salem.')
 
     browser.go(CLIENT + '/inbox')
     browser.click('Notifications (1 unread)')
@@ -171,7 +175,7 @@ def demo(browser):
     browser.fill('Summary', report)
     browser.fill('Client feedback', feedback)
     browser.click('Send summary')
-    browser.text('Summary sent to Demo Client.')
+    browser.text('Summary sent to Lina Ben Salem.')
 
     browser.go(CLIENT + '/inbox')
     browser.click('Notifications (1 unread)')

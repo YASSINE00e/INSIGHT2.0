@@ -10,25 +10,40 @@ from .firebase import Firebase, _record
 from .models import Confidence, Link, Period, SmsSource, Summary, Transaction, UploadSource, User
 
 DEMO_PASSWORD = 'insight-local-demo'  # Public, emulator-only fixture.
-DEMO_USERS = (
-    ('demo-client', 'client@insight.test', 'Demo Client', 'client'),
+SAMPLE_CLIENTS = (
+    # Keep the first account's ID so reseeding preserves its existing records.
+    ('demo-client', 'client@insight.test', 'Lina Ben Salem'),
+    ('sample-amine-gharbi', 'amine@insight.test', 'Amine Gharbi'),
+    ('sample-ines-mansouri', 'ines@insight.test', 'Inès Mansouri'),
+    ('sample-mariem-haddad', 'mariem@insight.test', 'Mariem Haddad'),
+    ('sample-youssef-trabelsi', 'youssef@insight.test', 'Youssef Trabelsi'),
+)
+DEMO_USERS = tuple((*client, 'client') for client in SAMPLE_CLIENTS) + (
     ('demo-accountant', 'accountant@insight.test', 'Demo Accountant', 'accountant'),
 )
 
 
 def seed(firebase: Firebase):
+    if not firebase.emulator:
+        raise RuntimeError('Sample accounts are restricted to demo emulators.')
     now = datetime.now(UTC)
     for uid, email, name, role in DEMO_USERS:
         try:
-            auth.get_user(uid, app=firebase.app)
+            account = auth.get_user(uid, app=firebase.app)
         except auth.UserNotFoundError:
             auth.create_user(uid=uid, email=email, password=DEMO_PASSWORD, display_name=name, app=firebase.app)
-        user = User(id=uid, display_name=name, role=role, created_at=now)
-        firebase.db.collection('users').document(uid).set(_record(user))
-    link = Link(client_id='demo-client', accountant_id='demo-accountant', active=True, created_at=now)
-    ref = firebase.db.collection('links').document(link.client_id)
-    if not ref.get().exists:
-        ref.create(_record(link))
+        else:
+            if account.display_name != name:
+                auth.update_user(uid, display_name=name, app=firebase.app)
+        profile = firebase.db.collection('users').document(uid)
+        previous = profile.get().to_dict() or {}
+        user = User(id=uid, display_name=name, role=role, created_at=previous.get('createdAt') or now)
+        profile.set(_record(user))
+    for uid, _, _ in SAMPLE_CLIENTS:
+        link = Link(client_id=uid, accountant_id='demo-accountant', active=True, created_at=now)
+        ref = firebase.db.collection('links').document(uid)
+        if not ref.get().exists:
+            ref.create(_record(link))
 
 
 def seed_mobile_fixtures(firebase: Firebase):
@@ -116,7 +131,7 @@ def main():
     firebase = Firebase(settings)
     try:
         seed(firebase)
-        print('Seeded the client and accountant in the Firebase emulators.')
+        print('Seeded five named clients and their accountant in the Firebase emulators.')
         if args.mobile_fixtures:
             seed_mobile_fixtures(firebase)
             print('Seeded the mobile feedback and summary fixtures.')

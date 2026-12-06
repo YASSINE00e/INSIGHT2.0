@@ -13,7 +13,7 @@ the full workflow, skip these fixtures and [send an encrypted client capture](se
 
 ## Walkthrough
 
-1. **Linked clients:** open **Demo Client** to see the review queue. The Clients
+1. **Linked clients:** open **Lina Ben Salem** to see the review queue. The Clients
    page counts entries submitted for review, flagged, and approved. It does
    not include the client's private drafts.
 2. **Review queue:** filter by status or source, or search by merchant or

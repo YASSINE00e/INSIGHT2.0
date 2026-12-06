@@ -8,7 +8,7 @@ import { deliverConfirmed } from '@/delivery';
 import { categories, currencies, directions, statusStyle, type EntryFields, type Transaction } from '@/domain';
 import { useClientEntry } from '@/replica';
 import { normalizeFields, toFields } from '@/review';
-import { Body, Button, Card, Chip, Field, Loading, Notice, Page, Row, SectionTitle, color } from '@/ui';
+import { Body, Button, Card, Chip, Field, IconBadge, Loading, Notice, Page, Row, SectionTitle, color } from '@/ui';
 
 const LOW = 0.78;
 const textFields = [
@@ -28,9 +28,9 @@ export default function ReviewScreen() {
 function ReviewEntry({ user, id }: { user: User; id: string }) {
   const router = useRouter();
   const replica = useClientEntry<Transaction>(user.uid, id);
-  return <Page label="INSIGHT / Validate" title="Review transaction" footerSafe
+  return <Page label="Validate" title="Review transaction" footerSafe
     subtitle="Check the highlighted fields against the original before confirming.">
-    <Button label="Back to inbox" variant="secondary" onPress={() => router.replace('/inbox')} />
+    <Button label="Back to inbox" icon="arrow-left" variant="secondary" onPress={() => router.replace('/inbox')} />
     {replica.loading ? <Loading label="Loading transaction…" /> : null}
     {replica.cached ? <Notice tone="info">Waiting for Firebase. Changes need a connection to save.</Notice> : null}
     {replica.error ? <Card><Notice tone="error">{replica.error}</Notice><Button label="Retry" onPress={replica.retry} /></Card> : null}
@@ -119,26 +119,30 @@ function Editor({ entry, user }: { entry: Transaction; user: User }) {
   return <>
     <Row><Chip label={label} tone={tone} /><Chip label={entry.source === 'sms' ? 'Bank SMS' : 'Receipt'} /></Row>
     {entry.duplicateOf ? <Notice tone="warning">Possible duplicate. Compare this draft with the earlier one before confirming.</Notice> : null}
-    {entry.accountantComment ? <Card><SectionTitle>Accountant’s feedback</SectionTitle><Body>{entry.accountantComment}</Body></Card> : null}
-    <Card><SectionTitle>Transaction details</SectionTitle>
+    {entry.accountantComment ? <Card emphasized><Row><IconBadge name="flag" tone="warning" /><SectionTitle>Accountant’s feedback</SectionTitle></Row>
+      <Body>{entry.accountantComment}</Body></Card> : null}
+    <Card><Row><IconBadge name="list" /><SectionTitle>Transaction details</SectionTitle></Row>
       {textFields.map(({ key, label: fieldLabel, placeholder }) => <Field key={key} label={fieldLabel} placeholder={placeholder}
         value={fields[key] || ''} onChangeText={value => edit(key, value)}
         keyboardType={key === 'amount' ? 'decimal-pad' : 'default'}
         editable={editable && !busy} warning={!!errors[key] || needsReview(key)} hint={hintFor(key)}
         maxLength={key === 'merchant' ? 120 : 25} />)}
       {choice('currency', 'Currency', currencies)}
+    </Card>
+    <Card><Row><IconBadge name="tag" /><SectionTitle>Classification</SectionTitle></Row>
       {choice('direction', 'Direction', directions)}
       {choice('category', 'Category', categories)}
     </Card>
-    {entry.rawSource.kind === 'sms' ? <Card><SectionTitle>Original bank message</SectionTitle><Body>{entry.rawSource.text}</Body></Card> : null}
+    {entry.rawSource.kind === 'sms' ? <Card><Row><IconBadge name="message-square" tone="neutral" /><SectionTitle>Original bank message</SectionTitle></Row>
+      <Body>{entry.rawSource.text}</Body></Card> : null}
     {failure ? <Notice tone="error">{failure}</Notice> : null}
     {result ? <Notice tone={status === 'rejected' ? 'neutral' : 'success'}>{result}</Notice> : null}
-    {editable ? <Card>
-      {canRetry ? <Button label={busy === 'send' ? 'Encrypting and sending…' : 'Retry secure delivery'} busy={busy === 'send'}
+    {editable ? <Card emphasized><SectionTitle>Review decision</SectionTitle><Body>Confirm to encrypt and send this entry to your linked accountant.</Body>
+      {canRetry ? <Button label={busy === 'send' ? 'Encrypting and sending…' : 'Retry secure delivery'} icon="lock" busy={busy === 'send'}
         disabled={!!busy} onPress={() => { if (savedForDelivery) void send(savedForDelivery); }} />
-        : <Button label={busy === 'send' ? 'Encrypting and sending…' : status === 'flagged' ? 'Confirm correction and send' : 'Confirm and send securely'}
+        : <Button label={busy === 'send' ? 'Encrypting and sending…' : status === 'flagged' ? 'Confirm correction and send' : 'Confirm and send securely'} icon="lock"
           busy={busy === 'confirm' || busy === 'send'} disabled={!!busy} onPress={() => void persist('confirm')} />}
-      <Button label="Save draft" variant="secondary" busy={busy === 'save'} disabled={!!busy} onPress={() => void persist('save')} />
+      <Button label="Save draft" icon="save" variant="secondary" busy={busy === 'save'} disabled={!!busy} onPress={() => void persist('save')} />
       {askReject ? <><Notice tone="warning">Rejecting removes this entry from your review queue.</Notice>
         <Button label="Yes, reject" variant="danger" busy={busy === 'reject'} disabled={!!busy} onPress={() => void persist('reject')} />
         <Button label="Keep entry" variant="secondary" disabled={!!busy} onPress={() => setAskReject(false)} />
@@ -149,7 +153,7 @@ function Editor({ entry, user }: { entry: Transaction; user: User }) {
 
 const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '700', color: color.text },
-  choice: { minHeight: 38, justifyContent: 'center', borderRadius: 9, borderWidth: 1, borderColor: color.border, paddingHorizontal: 10 },
+  choice: { minHeight: 46, justifyContent: 'center', borderRadius: 9, borderWidth: 1, borderColor: color.border, paddingHorizontal: 12 },
   choiceText: { color: color.text, fontWeight: '600', textTransform: 'capitalize' },
   low: { backgroundColor: color.amber }, selected: { backgroundColor: color.dark, borderColor: color.dark },
   selectedText: { color: color.white },

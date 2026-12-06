@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { Image, Platform, StyleSheet } from 'react-native';
 import { errorMessage, processReceipt, type ReceiptFile } from '@/api';
 import { useSession } from '@/auth';
-import { Body, Button, Card, Chip, Notice, Page, SectionTitle, color } from '@/ui';
+import { ActionTile, Body, Button, Card, Chip, IconBadge, Notice, Page, Row, SectionTitle, color } from '@/ui';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const mimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
@@ -19,10 +19,19 @@ export default function Upload() {
   const [result, setResult] = useState<Awaited<ReturnType<typeof processReceipt>>>();
   const [error, setError] = useState('');
   const disabled = picking || processing;
+  const previewUri = selected?.uri;
+  useEffect(() => () => {
+    if (Platform.OS === 'web' && previewUri?.startsWith('blob:')) URL.revokeObjectURL(previewUri);
+  }, [previewUri]);
 
   function accept(file: ReceiptFile) {
-    if (file.size && file.size > MAX_BYTES) { setError('Choose a file under 10 MiB.'); return; }
-    if (!mimeTypes.includes(file.type)) { setError('Use a JPEG, PNG, WebP, or PDF.'); return; }
+    const error = file.size && file.size > MAX_BYTES ? 'Choose a file no larger than 10 MiB.'
+      : !mimeTypes.includes(file.type) ? 'Use a JPEG, PNG, WebP, or PDF.' : '';
+    if (error) {
+      if (Platform.OS === 'web' && file.uri.startsWith('blob:')) URL.revokeObjectURL(file.uri);
+      setError(error);
+      return;
+    }
     setSelected(file);
     setResult(undefined);
   }
@@ -61,17 +70,18 @@ export default function Upload() {
     finally { setProcessing(false); }
   }
 
-  return <Page label="INSIGHT / Capture" title="Upload a receipt"
+  return <Page label="Capture" title="Upload a receipt"
     subtitle="Take a clear photo or upload an invoice. We’ll extract the fields, then you review them.">
     <Card><SectionTitle>Choose a source</SectionTitle>
-      <Button label="Take a photo" onPress={() => void pick('camera')} disabled={disabled} />
-      <Button label="Choose from gallery" onPress={() => void pick('gallery')} disabled={disabled} variant="secondary" />
-      <Button label="Browse for PDF or image" onPress={() => void pick('file')} disabled={disabled} variant="secondary" />
+      <ActionTile label="Take a photo" detail="Keep the date, merchant and total in frame." icon="camera" onPress={() => void pick('camera')} disabled={disabled} />
+      <ActionTile label="Choose from gallery" detail="Select an image you already have." icon="image" onPress={() => void pick('gallery')} disabled={disabled} />
+      <ActionTile label="Browse for PDF or image" detail="Pick an invoice or receipt from your files." icon="folder" onPress={() => void pick('file')} disabled={disabled} />
       <Body>JPEG, PNG, WebP, or a PDF up to 4 pages. Maximum 10 MiB.</Body>
     </Card>
     {error ? <Notice tone="error">{error}</Notice> : null}
-    {selected ? <Card>
-      <SectionTitle>{selected.name}</SectionTitle>
+    {selected ? <Card emphasized>
+      <Row><IconBadge name="file-text" tone="success" /><SectionTitle>Selected document</SectionTitle></Row>
+      <Body>{selected.name}{selected.size ? ` · ${(selected.size / 1024 / 1024).toFixed(2)} MiB` : ''}</Body>
       {selected.type.startsWith('image/') ? <Image source={{ uri: selected.uri }} resizeMode="contain" style={styles.preview}
         accessibilityLabel="Selected receipt preview" /> : <Chip label="PDF invoice" tone="info" />}
       {result ? <>
@@ -79,8 +89,8 @@ export default function Upload() {
           {result.document.processingStatus === 'failed' ? 'The receipt needs manual entry. Your draft is ready.' : 'Receipt captured. Your draft is ready to review.'}
         </Notice>
         {result.warnings.map(warning => <Notice key={warning} tone="warning">{warning}</Notice>)}
-        <Button label="Open for review" onPress={() => router.push({ pathname: '/entry/[id]', params: { id: result.transactions[0].id } })} />
-      </> : <Button label={processing ? 'Extracting receipt fields…' : 'Process receipt'} busy={processing} onPress={() => void submit()} />}
+        <Button label="Open for review" icon="arrow-right" onPress={() => router.push({ pathname: '/entry/[id]', params: { id: result.transactions[0].id } })} />
+      </> : <Button label={processing ? 'Extracting receipt fields…' : 'Process receipt'} icon="check-square" busy={processing} onPress={() => void submit()} />}
     </Card> : null}
   </Page>;
 }

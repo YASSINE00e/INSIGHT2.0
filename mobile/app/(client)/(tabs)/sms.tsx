@@ -5,7 +5,7 @@ import { captureSms, errorMessage } from '@/api';
 import { useSession } from '@/auth';
 import { demoMode } from '@/firebase';
 import { useSmsAuto } from '@/sms-auto';
-import { Body, Button, Card, Chip, Field, Notice, Page, Row, SectionTitle } from '@/ui';
+import { Body, Button, Card, Chip, Field, IconBadge, Notice, Page, Row, SectionTitle } from '@/ui';
 
 const samples = [
   'Banque Demo : Paiement carte de 42,500 TND chez Café Jasmin le 08/11/2026 à 14h28. Solde : 900,000 TND.',
@@ -55,27 +55,27 @@ export default function Sms() {
     finally { setSettingBusy(false); }
   }
 
-  return <Page label="INSIGHT / Capture" title="Bank SMS" subtitle="Turn a bank alert into a transaction without typing every field.">
-    <Card><SectionTitle>Paste a bank alert</SectionTitle>
+  return <Page label="Capture" title="Bank SMS" subtitle="Turn a bank alert into a transaction without typing every field.">
+    <Card><Row><IconBadge name="message-square" tone="success" /><SectionTitle>Paste a bank alert</SectionTitle></Row>
       <Body>Copy or share the message text from your Messages app, then paste it here.</Body>
-      <Field label="Bank message" multiline value={message} onChangeText={edit} maxLength={2000} editable={!busy}
+      <Field label="Bank message" multiline value={message} onChangeText={edit} maxLength={2000} editable={!busy} autoCorrect={false}
         placeholder="Paste a payment or refund SMS" />
-      <Button label="Paste from clipboard" variant="secondary" disabled={busy} onPress={() => void paste()} />
-      {demoMode ? <Row>{samples.map((sample, index) => <Button key={sample} label={`Sample ${index + 1}`}
-        variant="secondary" disabled={busy} onPress={() => edit(sample)} />)}</Row> : null}
+      <Button label="Paste from clipboard" icon="clipboard" variant="secondary" disabled={busy} onPress={() => void paste()} />
+      {demoMode ? <><Body>Try a synthetic alert in TND, USD, or EUR:</Body><Row>{samples.map((sample, index) => <Button key={sample} label={`Sample ${index + 1}`}
+        variant="secondary" disabled={busy} onPress={() => edit(sample)} />)}</Row></> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       {result ? <>
         <Notice tone="success">Saved to your inbox.</Notice>
         {result.warnings.map(warning => <Notice key={warning} tone="warning">{warning}</Notice>)}
-        <Button label="Open for review" onPress={() => router.push({ pathname: '/entry/[id]', params: { id: result.transaction.id } })} />
+        <Button label="Open for review" icon="arrow-right" onPress={() => router.push({ pathname: '/entry/[id]', params: { id: result.transaction.id } })} />
         <Button label="Capture another SMS" variant="secondary" onPress={() => edit('')} />
       </> : <Button label={busy ? 'Parsing bank alert…' : 'Parse SMS'} onPress={() => void submit()}
         busy={busy} disabled={message.trim().length < 3} />}
     </Card>
-    <Card><SectionTitle>Automatic capture</SectionTitle>
+    <Card><Row><IconBadge name="smartphone" /><SectionTitle>Automatic capture</SectionTitle></Row>
       {auto?.available ? <>
         <Chip label={auto.senders.length ? 'Enabled' : 'Off'} tone={auto.senders.length ? 'success' : 'neutral'} />
-        <Body>Opt in to new payment and refund alerts from these senders. Queued alerts sync while INSIGHT is open.</Body>
+        <Body>Opt in to new payment and refund alerts from these senders. Queued alerts sync while Flowy is open.</Body>
         <Field label="Bank senders" value={senders} onChangeText={setSenders} placeholder="Example: DEMOBANK, +21612345678"
           keyboardType="default" editable={!settingBusy} />
         <Button label={auto.senders.length ? 'Update bank senders' : 'Enable Android capture'}
@@ -85,7 +85,7 @@ export default function Sms() {
         {auto.syncing ? <Body>Syncing queued bank alerts…</Body> : null}
         {settingError ? <Notice tone="error">{settingError}</Notice> : null}
         {auto.message ? <Notice tone="info">{auto.message}</Notice> : null}
-      </> : <Body>Available in the INSIGHT Android development build. Paste works here without SMS permission.</Body>}
+      </> : <Body>Available in the Flowy Android development build. Paste works here without SMS permission.</Body>}
     </Card>
   </Page>;
 }

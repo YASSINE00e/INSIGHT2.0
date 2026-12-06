@@ -16,7 +16,7 @@ Notifications.setNotificationHandler({
 export async function devicePushEnabled(uid: string) { return !!await AsyncStorage.getItem(storageKey(uid)); }
 
 export async function enableDevicePush(user: User) {
-  if (!devicePushSupported) throw new Error('Enable push on a physical device with the INSIGHT development build.');
+  if (!devicePushSupported) throw new Error('Enable push on a physical device with the Flowy development build.');
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
   if (!projectId) throw new Error('An EAS project ID is required to register this device.');
   if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('accounting', {

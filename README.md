@@ -1,114 +1,89 @@
 # INSIGHT 2.0
 
-INSIGHT helps clients get usable financial records to their accountants. The
-client captures bank SMS and receipts, reviews the extracted fields, and sends
-confirmed entries. The accountant reviews them, analyzes approved expenses and
-cash flow, and sends written feedback back to the client.
+INSIGHT turns bank alerts and messy receipts into accounting records the client
+can verify. The client captures and confirms each entry in Expo. The accountant
+reviews encrypted submissions in the browser, returns corrections, and sends a
+written summary based on approved activity.
+
+## Run the demo
+
+Use Linux or macOS with Node.js 22 or 24, Python 3.12, Java 21+, [uv](https://docs.astral.sh/uv/),
+the [Firebase CLI](https://firebase.google.com/docs/cli), Tesseract with English
+and French data, and Poppler. On Debian/Ubuntu the OCR packages are
+`tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra poppler-utils`; on macOS
+Homebrew provides `tesseract tesseract-lang poppler`.
+
+From the repository root:
+
+```sh
+npm install -g firebase-tools
+npm run demo -- --install
+```
+
+After the first install, use `npm run demo`. The launcher starts a fresh Firebase
+emulator session, provisions a linked client and accountant, generates an
+ephemeral server wrapping key, and starts all three apps. Press **Ctrl+C** to
+stop the services. No Firebase account, bank data, or LLM key is required.
+
+| Open | Demo access |
+| --- | --- |
+| [Expo client preview](http://localhost:8081) | **Use demo client**, or `client@insight.test` |
+| [Accountant web app](http://localhost:5173) | **Use demo accountant**, or `accountant@insight.test` |
+| [FastAPI docs](http://127.0.0.1:8000/docs) | Firebase ID token for authenticated routes |
+
+Both emulator accounts use `insight-local-demo`. Follow the [five-entry demo
+script](docs/demo/README.md) with the bundled [receipt photo](docs/demo/receipts/receipt-papeterie.jpg)
+and [scanned PDF](docs/demo/receipts/invoice-marche-atlas.pdf). The script covers
+capture, encrypted delivery, flagging and correction, approval, charts, and a
+summary that the client opens and marks as read.
+
+To use a real model with the **synthetic demo data**, configure `LLM_BASE_URL`,
+`LLM_MODEL`, and `LLM_API_KEY` in ignored `backend/.env` and use
+`npm run demo -- --with-llm`. The [API guide](docs/firebase-api.md) links to the
+exact prompts and schemas; the default demo uses deterministic extraction and a
+labeled template summary.
 
 ## Repository
 
 | Directory | Purpose | Stack |
 | --- | --- | --- |
-| [`mobile/`](mobile/) | Client capture, validation, corrections, and summaries | Expo, React Native, TypeScript, Expo Router |
-| [`web/`](web/) | Accountant review, charts, and summary editor | Vite, React, TypeScript, Tailwind CSS, Recharts |
-| [`backend/`](backend/) | Extraction, SMS parsing, authorizations, and workflow APIs | FastAPI, Pydantic, Tesseract, configurable LLM |
-| [`docs/`](docs/) | Design decisions and demo instructions | Markdown |
+| [`mobile/`](mobile/) | Capture, validation, feedback, and summaries | Expo, React Native, TypeScript |
+| [`web/`](web/) | Accountant review, charts, and summary editor | Vite, React, Tailwind CSS, Recharts |
+| [`backend/`](backend/) | Workflow, key exchange, OCR, and configurable model | FastAPI, Pydantic, Tesseract |
+| [`docs/`](docs/) | Setup, architecture, demo files, and verification | Markdown, demo scripts |
 
-Firebase provides Auth, Firestore, Storage, and messaging infrastructure. See
-[the architecture](docs/architecture.md) for the workflow, data contracts, access
-rules, and encryption design.
+See [manual development setup](docs/local-development.md) for running services
+individually, [architecture](docs/architecture.md) for the data contracts, and
+[secure handoff](docs/secure-handoff.md) for key exchange and OS push setup. The
+[Expo guide](docs/mobile.md) covers the Android SMS receiver and native builds.
 
-## Local setup — Firebase and API
+## Verification
 
-Install Node.js 22 or 24, Java 21+, the [Firebase CLI](https://firebase.google.com/docs/cli),
-[uv](https://docs.astral.sh/uv/), Tesseract with English and French data, and
-Poppler. On Debian/Ubuntu, the OCR packages are
-`tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra poppler-utils`; on macOS,
-Homebrew provides `tesseract tesseract-lang poppler`. Verify with
-`java -version`, `tesseract --list-langs`, and `pdftoppm -v`.
-
-From the repo root, install dependencies and start the emulators:
-
-```sh
-npm install -g firebase-tools
-npm ci
-test -e backend/.env || cp backend/.env.example backend/.env
-npm run emulators
-```
-
-In a second terminal, from the repo root:
-
-```sh
-cd backend
-uv sync --locked --python 3.12
-uv run --locked python -m app.seed
-export LINK_KEY_WRAPPING_KEY="$(uv run --locked python -c 'import base64,secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())')"
-uv run --locked uvicorn app.main:create_app --factory --reload
-```
-
-Open [FastAPI Swagger UI](http://127.0.0.1:8000/docs) or check
-`curl -fsS http://127.0.0.1:8000/health`. The seed creates `client@insight.test`
-and `accountant@insight.test`, both with the public, emulator-only password
-`insight-local-demo`. Re-seed when you restart a fresh emulator session. See
-[Step 2 API setup](docs/firebase-api.md) for an authenticated SMS example,
-the request contracts, OCR limits, and model configuration. Generate the wrapping
-key once per fresh emulator data set. For persistent data, keep the same key in
-ignored `backend/.env` or your deployment's secret store across restarts.
-
-The default `demo-insight` project needs no Firebase or LLM account. Only the
-backend reads `LLM_API_KEY`. `EXPO_PUBLIC_*` and `VITE_*` values will be bundled
-into their respective apps; don't put secrets there.
-
-### Verify the backend and Firebase rules
-
-Stop the running emulators first so each suite can start its own instance. From
-the repo root:
+Stop the demo before running the suites so they can start their own emulators:
 
 ```sh
 npm run test:rules
 npm run test:api
+npm --prefix web test
+npm --prefix web run build
+npm --prefix mobile run typecheck
+npm --prefix mobile run export:all
 ```
 
-For parser, OCR, and model-adapter tests without Firebase, run
-`cd backend && uv run --locked pytest` in a separate shell.
+For the browser end-to-end check, see the [headless Firefox instructions](docs/demo/README.md#headless-browser-verification).
 
-## Client app — Expo
+## Known limitations and roadmap
 
-With Firebase and FastAPI running, start the browser preview in a third terminal:
-
-```sh
-cd mobile
-test -e .env || cp .env.example .env
-npm ci
-npm run web
-```
-
-Open [http://localhost:8081](http://localhost:8081) and select **Use demo client**.
-Use **SMS → Sample 1** or **Upload** to capture an entry, then edit it and choose
-**Confirm and send securely**. The [Expo client guide](docs/mobile.md) covers Android automatic
-SMS capture, optional feedback fixtures, and device setup.
-
-## Accountant app — React and Vite
-
-With Firebase and the API running, open another terminal from the repo root:
-
-```sh
-cd web
-test -e .env || cp .env.example .env
-npm ci
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) and select **Use demo accountant**.
-The [accountant guide](docs/accountant.md) walks through the review queue,
-approved-only charts, and sending an edited summary to the Expo client. For the
-full capture-to-review loop, use the [secure handoff guide](docs/secure-handoff.md).
-
-## Build milestones
-
-1. Architecture and monorepo scaffold.
-2. Firebase rules and FastAPI: OCR extraction, SMS parsing, and summary drafting.
-3. Expo client app: capture, validation, and accountant correspondence.
-4. Accountant web app: linked clients, review queue, approved-data charts, and summary editor.
-5. **Encrypted handoff** — secure transfer, correction revisions, and notifications.
-6. Synthetic demo seed, walkthrough, and `v1.0.0` release.
+- **Capture:** OCR expects one receipt or invoice per file and can leave noisy
+  fields for manual review. The MVP handles TND, EUR, and USD. Android auto-SMS
+  needs the development build and permitted bank senders; iOS uses paste.
+- **Security:** The trusted API and its managed key broker can access draft data
+  and unwrap link keys. The local emulators are for synthetic data. For a hosted
+  pilot, keep a persistent wrapping secret in managed storage and deploy the
+  checked-in Firebase rules.
+- **Delivery and accounting:** In-app events persist when OS push is unavailable.
+  Device SMS and push need real-device verification. Charts do not perform FX
+  conversion, reconciliation, or tax reporting.
+- **Next:** Test real-device capture and push receipts, move wrap keys to a
+  managed KMS with rotation and audit logs, improve OCR evidence review, and add
+  bank imports and accountant-ready exports.

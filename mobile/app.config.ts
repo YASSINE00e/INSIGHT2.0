@@ -8,7 +8,7 @@ export default {
   name: 'INSIGHT Client',
   slug: 'insight-client',
   scheme: 'insight-client',
-  version: '0.3.0',
+  version: '1.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   ios: { bundleIdentifier: 'com.insight.client' },

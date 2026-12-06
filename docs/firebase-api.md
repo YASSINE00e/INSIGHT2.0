@@ -45,11 +45,16 @@ English messages and their expected parsed fields.
 | `POST /sms/parse` | Client | `201`, `{ transaction, warnings }`. Accepts `{ "text": "..." }` with 3–2,000 characters. |
 | `POST /documents/process` | Client | `201`, `{ document, transactions, warnings }`. Accepts multipart field `file`. |
 | `PATCH /transactions/{entryId}` | Owner client | `200` with the updated draft. Accepts `{ action, fields }` for `save` or `confirm`, or `{ "action": "reject" }`. |
+| `POST /transactions/{entryId}/delivery-key` | Owner client | `200`, no-store `{ clientId, accountantId, revision, keyVersion, key }` for a confirmed draft. |
+| `POST /transactions/{entryId}/submit` | Owner client | `200`, review metadata. Accepts `{ accountantId, revision, keyVersion, nonce, ciphertext }`; malformed or mismatched envelopes are rejected. |
 | `GET /accountant/clients` | Accountant | `200`, linked client names and counts of pending, flagged, and approved submissions. |
+| `GET /accountant/clients/{clientId}/keys/{version}` | Designated linked accountant | `200`, no-store `{ keyVersion, key }` for local decryption. |
 | `POST /accountant/clients/{clientId}/submissions/{entryId}/decision` | Linked accountant | `200`, updated review metadata. Takes `action` (`approve` or `flag`) and `expectedRevision`; `flag` also takes `reason` (`wrong` or `missing`) and `comment`. `409` means the revision is stale or no longer pending. |
 | `POST /summaries/draft` | Linked accountant | `200`, `{ text, feedback, generator, warnings }`. Draft only. |
 | `POST /summaries` | Linked accountant | `201`, the published summary. Takes `{ clientId, period, text, feedback }`. |
 | `POST /summaries/{summaryId}/read` | Owner client | `204`. Records when the summary was first marked read. |
+| `POST /notifications/{eventId}/read` | Owner client | `204`. Acknowledges an in-app event. |
+| `POST /notifications/devices` and `POST /notifications/devices/remove` | Client | `204`. Accepts `{ token }` to register or remove an Expo device token. |
 
 The API creates `pending_client` drafts under the authenticated client's ID.
 Confidence is a per-field review signal. A repeated normalized date, amount,
@@ -87,13 +92,14 @@ Summary example (as a linked accountant):
 }
 ```
 
-The accountant app will supply these aggregates after locally decrypting and
+The accountant app supplies these aggregates after locally decrypting and
 filtering approved revisions. The server validates aggregate structure and
 authorization; it does not independently derive financial totals from ciphertext.
 
 Review flags update the client-facing draft and record a notification event in
 the same Firestore transaction. Publishing a summary records a separate event.
-These records are visible in-app; delivery via OS push is wired in Step 5.
+These records are visible in-app. See [secure handoff](secure-handoff.md) for
+the envelope protocol and optional OS push configuration.
 
 ## Optional structured LLM
 

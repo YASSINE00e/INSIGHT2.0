@@ -19,18 +19,19 @@ emulator; do not reuse those fixture credentials in a real Firebase project.
    use the file picker to demo document processing there.
 4. **Inbox and validation:** open an entry to inspect the fields. Confidence
    under 78% is highlighted. You can save an incomplete draft, confirm a
-   complete entry, or reject it. A confirmed entry stays private until the
-   encrypted handoff is added in Step 5.
+   complete entry and send it securely, or reject it. If sending fails, the
+   confirmed draft stays private until you retry delivery.
 5. **Feedback and summaries:** open an accountant's correction and confirm your
-   change, or read a published summary and mark it as read. To try both before
-   the accountant app is connected, run this in `backend/` with emulators on:
+   change and send a new revision, or read a published summary and mark it as
+   read. For an optional UI-only fixture, run in `backend/` with emulators on:
 
    ```sh
    uv run --locked python -m app.seed --mobile-fixtures
    ```
 
    This adds one flagged transaction and one published summary without replacing
-   existing edits. The complete cross-app feedback and push flow comes in Step 5.
+   existing edits. For the connected workflow and device-notification setup,
+   see [secure handoff](secure-handoff.md).
 
 ## Android automatic SMS capture
 

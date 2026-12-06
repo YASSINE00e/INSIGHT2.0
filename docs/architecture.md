@@ -52,13 +52,14 @@ are the local calendar date and time reported by the source.
 | Firestore path | Record and access |
 | --- | --- |
 | `users/{uid}` | User profile: `id`, `role` (`client` or `accountant`), `displayName`, `createdAt`. Role is assigned by a trusted admin; users can read their own profile. |
-| `links/{clientId}` | MVP link: `clientId`, `accountantId`, `active`, `createdAt`. One active accountant per client. Both parties may read their active link; only trusted admin tooling provisions links. |
+| `links/{clientId}` | MVP link: `clientId`, `accountantId`, `active`, `createdAt`, `keyVersion`. One active accountant per client. Both parties may read their active link; only trusted tooling provisions links and key versions. |
 | `clients/{clientId}/transactions/{id}` | Private draft and source data, readable by its client. The API validates all writes and transitions. |
 | `clients/{clientId}/documents/{id}` | Document: `id`, `clientId`, `storagePath`, `type` (`pdf` or `image`), `processingStatus` (`queued`, `processing`, `complete`, or `failed`), `createdAt`, `updatedAt`. Originals live at `clients/{clientId}/documents/{id}/original` in Storage; only the client and trusted backend access them. |
 | `clients/{clientId}/submissions/{id}` | Current accountant-facing revision: `id`, `clientId`, `accountantId`, `revision`, `status`, `accountantComment`, `keyVersion`, `nonce`, `ciphertext`, `createdAt`, `updatedAt`. The client and designated accountant can read it while their link is active; server-mediated transitions control writes. |
 | `clients/{clientId}/summaries/{id}` | Summary: `id`, `clientId`, `accountantId`, `period`, `text`, `feedback`, `createdAt`, `readAt`. Period uses a start date and exclusive end date. The linked accountant publishes; the client can mark it read. |
 | `users/{uid}/notifications/{id}` | Owner-readable event: `id`, `recipientId`, `kind` (`transaction_flagged` or `summary_published`), `entityId`, `createdAt`, `readAt`. API creates events; the recipient can acknowledge them. |
 | `linkKeys/{clientId}/versions/{version}` | Backend-only wrapped key versions, each bound to the accountant for whom the link was provisioned. |
+| `pushTokens/{sha256(token)}` | Backend-only Expo push device registration, bound to its current client recipient. |
 
 Each transaction has `id`, `clientId`, `source` (`sms` or `upload`), `date`,
 `time`, `amount`, `currency`, `direction` (`expense` or `income`), `merchant`,
@@ -80,8 +81,8 @@ pending_client -> confirmed -> sent -> approved
 ```
 
 `confirmed` means the API has validated the private draft and it is ready to
-send. The API checks the envelope metadata and only marks it `sent` after storing
-its encrypted revision. If that write fails, the client can retry the confirmed
+send. The API verifies the envelope against the confirmed fields and only marks
+it `sent` after storing its encrypted revision. If that write fails, the client can retry the confirmed
 draft. Review actions include the expected revision so a stale browser tab
 cannot approve data that has since been corrected.
 
@@ -98,11 +99,9 @@ implemented routes, fixtures, and local setup.
 | `POST /sms/parse` | Client submits `{ "text": "…" }`; returns a normalized draft transaction and parsing warnings or a validation error. |
 | `POST /summaries/draft` | Linked accountant submits a client ID, period, and aggregates derived from approved transactions; returns editable `text` and `feedback`. A deterministic draft is available without a model and is labeled as such. |
 
-Later routes will handle draft edits, encrypted submissions, reviewer actions,
-scoped key retrieval, published summaries, and notification registration. Keep
-validation errors actionable and return authorization failures without exposing
-data about other clients. A failed OCR result or incomplete extraction should
-leave the client able to retry the upload or complete the fields manually.
+See the [secure handoff guide](secure-handoff.md) for the encryption protocol,
+key scope, and device notifications. A failed OCR result or incomplete extraction
+leaves the client able to retry the upload or complete the fields manually.
 
 ## Security and key exchange
 
@@ -111,7 +110,7 @@ leave the client able to retry the upload or complete the fields manually.
   accountant client list is derived from that accountant's active links.
   Workflow mutations go through FastAPI; the Firebase Admin SDK bypasses rules,
   so each API call must enforce the same role and link checks.
-- **Demo key exchange.** On link provisioning, the trusted backend generates a
+- **Managed key exchange.** On first delivery for an active link, the backend generates a
   random 256-bit key, wraps it with a separate server-only secret, and stores the
   wrapped key and version in Firestore. An authenticated key endpoint unwraps
   and returns the relevant key over TLS only after checking that the requester

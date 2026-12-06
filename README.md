@@ -42,6 +42,7 @@ In a second terminal, from the repo root:
 cd backend
 uv sync --locked --python 3.12
 uv run --locked python -m app.seed
+export LINK_KEY_WRAPPING_KEY="$(uv run --locked python -c 'import base64,secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())')"
 uv run --locked uvicorn app.main:create_app --factory --reload
 ```
 
@@ -50,13 +51,15 @@ Open [FastAPI Swagger UI](http://127.0.0.1:8000/docs) or check
 and `accountant@insight.test`, both with the public, emulator-only password
 `insight-local-demo`. Re-seed when you restart a fresh emulator session. See
 [Step 2 API setup](docs/firebase-api.md) for an authenticated SMS example,
-the request contracts, OCR limits, and model configuration.
+the request contracts, OCR limits, and model configuration. Generate the wrapping
+key once per fresh emulator data set. For persistent data, keep the same key in
+ignored `backend/.env` or your deployment's secret store across restarts.
 
 The default `demo-insight` project needs no Firebase or LLM account. Only the
 backend reads `LLM_API_KEY`. `EXPO_PUBLIC_*` and `VITE_*` values will be bundled
 into their respective apps; don't put secrets there.
 
-### Verify Step 2
+### Verify the backend and Firebase rules
 
 Stop the running emulators first so each suite can start its own instance. From
 the repo root:
@@ -81,19 +84,13 @@ npm run web
 ```
 
 Open [http://localhost:8081](http://localhost:8081) and select **Use demo client**.
-Use **SMS → Sample 1** or **Upload** to capture an entry, then edit it and confirm
-from the inbox. The [Expo client guide](docs/mobile.md) covers Android automatic
+Use **SMS → Sample 1** or **Upload** to capture an entry, then edit it and choose
+**Confirm and send securely**. The [Expo client guide](docs/mobile.md) covers Android automatic
 SMS capture, optional feedback fixtures, and device setup.
 
 ## Accountant app — React and Vite
 
-With Firebase running, seed synthetic submissions from `backend/`:
-
-```sh
-uv run --locked python -m app.seed --accountant-fixtures
-```
-
-In another terminal from the repo root:
+With Firebase and the API running, open another terminal from the repo root:
 
 ```sh
 cd web
@@ -104,13 +101,14 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173) and select **Use demo accountant**.
 The [accountant guide](docs/accountant.md) walks through the review queue,
-approved-only charts, and sending an edited summary to the Expo client.
+approved-only charts, and sending an edited summary to the Expo client. For the
+full capture-to-review loop, use the [secure handoff guide](docs/secure-handoff.md).
 
 ## Build milestones
 
 1. Architecture and monorepo scaffold.
 2. Firebase rules and FastAPI: OCR extraction, SMS parsing, and summary drafting.
 3. Expo client app: capture, validation, and accountant correspondence.
-4. **Accountant web app** — linked clients, review queue, approved-data charts, and summary editor.
-5. Encrypted handoff, correction loop, and notifications.
+4. Accountant web app: linked clients, review queue, approved-data charts, and summary editor.
+5. **Encrypted handoff** — secure transfer, correction revisions, and notifications.
 6. Synthetic demo seed, walkthrough, and `v1.0.0` release.

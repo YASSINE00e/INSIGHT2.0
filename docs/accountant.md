@@ -8,8 +8,8 @@ Seed synthetic submissions with `uv run --locked python -m app.seed --accountant
 from `backend/` while Firebase is running. The seed creates 14 review entries
 across three months: 3 pending, 1 flagged, and 10 approved. Re-running it
 preserves prior review actions. These fixture previews exist only in the demo
-emulators; the web app does not display them in a real Firebase project. Real
-confirmed captures enter the review queue after the encrypted handoff in Step 5.
+emulators; the web app does not display them in a real Firebase project. For
+the full workflow, skip these fixtures and [send an encrypted client capture](secure-handoff.md).
 
 ## Walkthrough
 
@@ -20,8 +20,8 @@ confirmed captures enter the review queue after the encrypted handoff in Step 5.
    currency. Inspect **Atlas Grocer** and approve it. Inspect **Metro Parking**,
    choose **Request correction**, select **Missing information**, and ask for
    the original parking receipt. The comment appears in the client app's
-   **Feedback** screen. In Step 4, corrected mobile drafts stay private until
-   Step 5 adds resubmission.
+   **Feedback** screen. The client can correct the fields and send a new
+   encrypted revision for review.
 3. **Insights:** explore spending by category, monthly spending trend, top
    merchants, and cash flow. The date range includes its start and excludes its
    end. Choose TND or EUR; totals never combine currencies. Approvals change
@@ -32,7 +32,7 @@ confirmed captures enter the review queue after the encrypted handoff in Step 5.
    write the summary from scratch.
 5. **Expo client:** sign in as the demo client, open **Feedback** to read the
    parking comment, and open **Summaries** to read and acknowledge the report.
-   The app receives data through Firestore. OS push arrives in Step 5.
+   The app receives data through Firestore; [OS push](secure-handoff.md) is optional.
 
 ## Verification
 

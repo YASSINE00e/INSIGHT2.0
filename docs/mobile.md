@@ -15,8 +15,11 @@ and use the dev machine's LAN IP in `mobile/.env` for `EXPO_PUBLIC_API_URL`,
 `EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL`, and `EXPO_PUBLIC_FIRESTORE_EMULATOR_HOST`.
 Keep the project ID and endpoint ports matched to the running demo.
 
-From `mobile/`, run `npm start -- --go --lan` and scan the QR code with Expo Go
+From `mobile/`, run `npm start -- --lan` and scan the QR code with Expo Go
 on Android or the Camera app on iOS. Allow local network access if prompted.
+Expo Go uses links starting with `exp://`. If you see `exp+insight-client://`,
+the server is targeting the installed Flowy development build. Restart it with
+`npm start`; use `npm run start:dev` when you want the development build instead.
 Use **Continue as Lina Ben Salem** to test pasting an SMS, capturing or uploading
 a receipt, and sending an encrypted entry. In-app notifications work in Expo Go.
 Automatic Android SMS capture and OS push require the Flowy development build.

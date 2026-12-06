@@ -35,8 +35,9 @@ EXPO_PUBLIC_SMS_SIMULATION=1 npm start -- --lan
 
 Open **Inbox → Presentation tools → SMS simulation**. Choose one of the three
 sample bank alerts in TND, USD, or EUR, or paste a test message. Press
-**Parse SMS → Open for review** to continue the demo. This separate screen is
-only available when the flag is enabled on a demo project.
+**Parse SMS** to animate a simulated incoming notification with the same text,
+then **Open for review**. This screen is only available when the flag is enabled
+on a demo project.
 
 ## Walk through the screens
 

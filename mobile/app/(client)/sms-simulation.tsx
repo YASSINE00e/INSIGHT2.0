@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useRouter } from 'expo-router';
+import { Keyboard, View } from 'react-native';
 import { captureSms, errorMessage } from '@/api';
 import { useSession } from '@/auth';
 import { smsSimulationEnabled } from '@/firebase';
+import { IncomingSmsBanner } from '@/incoming-sms-banner';
 import { Body, Button, Card, Field, IconBadge, Notice, Page, Row, SectionTitle } from '@/ui';
 
 const samples = [
@@ -24,8 +26,11 @@ function Simulation() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Awaited<ReturnType<typeof captureSms>>>();
+  const [incoming, setIncoming] = useState<{ id: number; message: string }>();
+  const nextNotification = useRef(0);
+  const dismissIncoming = useCallback(() => setIncoming(undefined), []);
 
-  function edit(value: string) { setMessage(value); setError(''); setResult(undefined); }
+  function edit(value: string) { setMessage(value); setError(''); setResult(undefined); dismissIncoming(); }
 
   async function paste() {
     try {
@@ -36,15 +41,18 @@ function Simulation() {
   }
 
   async function submit() {
-    if (session.state !== 'client' || busy || result) return;
+    const text = message.trim();
+    if (session.state !== 'client' || busy || result || text.length < 3) return;
+    Keyboard.dismiss();
+    setIncoming({ id: ++nextNotification.current, message: text });
     setError('');
     setBusy(true);
-    try { setResult(await captureSms(session.user, message.trim())); }
+    try { setResult(await captureSms(session.user, text)); }
     catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
 
-  return <Page label="Presentation tools" title="SMS simulation" subtitle="Show how a bank alert becomes a transaction." footerSafe>
+  return <View style={{ flex: 1 }}><Page label="Presentation tools" title="SMS simulation" subtitle="Show how a bank alert arrives and becomes a transaction." footerSafe>
     <Button label="Back to inbox" icon="arrow-left" variant="secondary" onPress={() => router.replace('/inbox')} />
     <Card><Row><IconBadge name="message-square" tone="success" /><SectionTitle>Try a bank alert</SectionTitle></Row>
       <Body>Choose a sample alert in TND, USD, or EUR, or paste your own test message.</Body>
@@ -57,10 +65,15 @@ function Simulation() {
       {result ? <>
         <Notice tone="success">Saved to your inbox.</Notice>
         {result.warnings.map(warning => <Notice key={warning} tone="warning">{warning}</Notice>)}
-        <Button label="Open for review" icon="arrow-right" onPress={() => router.push({ pathname: '/entry/[id]', params: { id: result.transaction.id } })} />
+        <Button label="Open for review" icon="arrow-right" onPress={() => {
+          dismissIncoming();
+          router.push({ pathname: '/entry/[id]', params: { id: result.transaction.id } });
+        }} />
         <Button label="Capture another SMS" variant="secondary" onPress={() => edit('')} />
       </> : <Button label={busy ? 'Parsing bank alert…' : 'Parse SMS'} onPress={() => void submit()}
         busy={busy} disabled={message.trim().length < 3} />}
     </Card>
-  </Page>;
+  </Page>
+    {incoming ? <IncomingSmsBanner key={incoming.id} message={incoming.message} onDismiss={dismissIncoming} /> : null}
+  </View>;
 }

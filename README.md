@@ -2,18 +2,82 @@
 
 <img src="web/public/flowy-wordmark.png" alt="Flowy logo" width="160" />
 
-Flowy turns bank alerts and messy receipts into accounting records the client
-can verify. The client captures and confirms each entry in Expo. The accountant
-reviews encrypted submissions in the browser, returns corrections, and sends a
-written summary based on approved activity.
+**Turn receipts, invoices, and bank alerts into records your accountant can review.**
+
+Flowy gives clients and accountants one place to check a transaction, compare it
+with the original, and resolve questions before it appears in a report.
+
+[How it works](#how-it-works) · [What each person sees](#what-each-person-sees) · [Try the demo](#run-the-demo)
+
+## Why Flowy?
+
+A receipt photo, a PDF invoice, and a bank SMS might all arrive in different
+places. The client may not know what’s missing, and the accountant may have to
+type the details again or chase down the original. Flowy puts the submitted
+details, the source, and any correction request together on the same entry.
+
+## How it works
+
+1. **Capture.** Paste a bank SMS, take a receipt photo, or upload an invoice.
+   Flowy suggests details such as the merchant, date, amount, and currency.
+2. **Check and send.** Review the draft, correct anything that looks wrong, and
+   confirm it. Your linked accountant receives the details and can open the
+   original SMS, receipt image, or PDF alongside them.
+3. **Review.** The accountant compares the details with the original. They can
+   approve the entry or leave a comment explaining what needs to be corrected.
+4. **Correct and resend.** The client opens the comment from a notification,
+   makes the change, and sends a new version of the same entry.
+5. **Report back.** The accountant sees only approved entries in the charts and
+   can send a written summary with feedback. The client can read it in the app.
+
+**Example:** In the demo, Lina sends a City Taxi alert showing **12.99 USD**.
+Her accountant asks her to correct it to **14.25 USD**. Lina resends the entry,
+and the accountant sees the corrected amount next to the original message.
+After approval, the report uses **14.25 USD**.
+
+## What each person sees
+
+| Client app | Accountant workspace |
+| --- | --- |
+| Capture an SMS or document, then edit or reject the draft before sending. | Open a linked client’s review queue and see what is pending, flagged, or approved. |
+| See which details Flowy is less certain about and may need a closer look. | Inspect the amount, currency, date and time, merchant, category, and original source. |
+| Receive correction requests and see which entries are with the accountant. | See approved spending by category, monthly trends, top merchants, and cash flow. |
+| Read the accountant’s summaries and feedback. | Write a summary from scratch or edit a suggested draft before sending it. |
+
+Accountants don’t see drafts. When a client sends a confirmed entry, Flowy
+encrypts the transaction details. The assigned accountant can access a shared
+original while their link to the client is active. See the
+[secure handoff guide](docs/secure-handoff.md) for how Flowy protects the data.
+
+## Where AI helps
+
+Flowy can read text from a photo or PDF, pull out transaction details, and
+highlight fields that are less certain. It can also help the accountant draft a
+summary from approved totals. The client checks the entry before sending it;
+the accountant reviews the source and decides what to approve or send back.
 
 ## Run the demo
 
+Start with the [five-minute walkthrough](docs/demo/README.md). It includes three
+sample bank alerts, a [receipt photo](docs/demo/receipts/receipt-papeterie.jpg),
+and a [scanned invoice](docs/demo/receipts/invoice-marche-atlas.pdf). You’ll see
+an entry go from capture through correction, approval, and reporting.
+
+The demo uses five fictional clients and one accountant. It doesn’t need real
+bank details or an AI account. Once it’s running, open these two tabs:
+
+| Open | Select |
+| --- | --- |
+| [Client app](http://localhost:8081) | **Continue as Lina Ben Salem** |
+| [Accountant workspace](http://localhost:5173) | **Use demo accountant** |
+
+<details>
+<summary>Set up the local demo</summary>
+
 Use Linux or macOS with Node.js 22 or 24, Python 3.12, Java 21+, [uv](https://docs.astral.sh/uv/),
-the [Firebase CLI](https://firebase.google.com/docs/cli), Tesseract with English
-and French data, and Poppler. On Debian/Ubuntu the OCR packages are
-`tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra poppler-utils`; on macOS
-Homebrew provides `tesseract tesseract-lang poppler`.
+Tesseract with English and French data, and Poppler. On Debian/Ubuntu, the OCR
+packages are `tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra poppler-utils`.
+On macOS, Homebrew provides `tesseract tesseract-lang poppler`.
 
 From the repository root:
 
@@ -22,47 +86,49 @@ npm install -g firebase-tools
 npm run demo -- --install
 ```
 
-After the first install, use `npm run demo`. The launcher starts a fresh Firebase
-emulator session, provisions a linked client and accountant, generates an
-ephemeral server wrapping key, and starts all three apps. Press **Ctrl+C** to
-stop the services. No Firebase account, bank data, or LLM key is required.
+Run `npm run demo` on subsequent starts. Wait for **Flowy demo ready** before
+opening the tabs. Press **Ctrl+C** to stop. Restarting the launcher starts a
+fresh demo. The [sample sign-ins](docs/demo/README.md) all use the emulator-only
+password `insight-local-demo`.
 
-| Open | Demo access |
+</details>
+
+You can also [try the client app on your phone using Expo Go](docs/mobile.md#test-on-a-phone-with-expo-go).
+
+## What to expect today
+
+- Flowy supports **TND, EUR, and USD** and reports each currency separately.
+- Upload one receipt or invoice per file. Blurry or unusual documents may need
+  manual correction.
+- You can paste SMS alerts and read in-app notifications in the browser or
+  Expo Go. Automatic Android SMS capture and phone push notifications require
+  a development build and device setup.
+- The default demo reads sample documents and creates a labeled summary
+  template. A connected AI provider is optional.
+
+Flowy is a prototype for capture, review, and reporting. Bank imports,
+accountant-ready exports, and more real-device testing are areas for future work.
+
+## Developer resources
+
+| Area | Where to start |
 | --- | --- |
-| [Expo client preview](http://localhost:8081) | **Continue as Lina Ben Salem**, or `client@insight.test` |
-| [Accountant web app](http://localhost:5173) | **Use demo accountant**, or `accountant@insight.test` |
-| [FastAPI docs](http://127.0.0.1:8000/docs) | Firebase ID token for authenticated routes |
+| Run the services individually | [Local development setup](docs/local-development.md) |
+| Client and accountant code | [`mobile/`](mobile/) and [`web/`](web/) |
+| API, document processing, and workflow | [`backend/`](backend/) and the [API guide](docs/firebase-api.md) |
+| Data flow and access controls | [Architecture](docs/architecture.md) and [secure handoff](docs/secure-handoff.md) |
+| End-to-end demo check | [Browser verification](docs/demo/README.md#headless-browser-verification) |
 
-All emulator accounts use `insight-local-demo`. The [demo roster](docs/demo/README.md)
-lists the five linked sample clients. Follow the [five-entry demo
-script](docs/demo/README.md) with the bundled [receipt photo](docs/demo/receipts/receipt-papeterie.jpg)
-and [scanned PDF](docs/demo/receipts/invoice-marche-atlas.pdf). The script covers
-capture, encrypted delivery, flagging and correction, approval, charts, and a
-summary that the client opens and marks as read.
+<details>
+<summary>Optional AI setup and test commands</summary>
 
-To use a real model with the **synthetic demo data**, configure `LLM_BASE_URL`,
-`LLM_MODEL`, and `LLM_API_KEY` in ignored `backend/.env` and use
-`npm run demo -- --with-llm`. The [API guide](docs/firebase-api.md) links to the
-exact prompts and schemas; the default demo uses deterministic extraction and a
-labeled template summary.
+To enable an AI model with the synthetic demo data, set `LLM_BASE_URL`,
+`LLM_MODEL`, and `LLM_API_KEY` in ignored `backend/.env`, then run
+`npm run demo -- --with-llm`. The [API guide](docs/firebase-api.md) also links to
+the prompts and response formats.
 
-## Repository
-
-| Directory | Purpose | Stack |
-| --- | --- | --- |
-| [`mobile/`](mobile/) | Capture, validation, feedback, and summaries | Expo, React Native, TypeScript |
-| [`web/`](web/) | Accountant review, charts, and summary editor | Vite, React, Tailwind CSS, Recharts |
-| [`backend/`](backend/) | Workflow, key exchange, OCR, and configurable model | FastAPI, Pydantic, Tesseract |
-| [`docs/`](docs/) | Setup, architecture, demo files, and verification | Markdown, demo scripts |
-
-See [manual development setup](docs/local-development.md) for running services
-individually, [architecture](docs/architecture.md) for the data contracts, and
-[secure handoff](docs/secure-handoff.md) for key exchange and OS push setup. The
-[Expo guide](docs/mobile.md) covers the Android SMS receiver and native builds.
-
-## Verification
-
-Stop the demo before running the suites so they can start their own emulators:
+Stop the demo before running the checks so the test suites can start their own
+services:
 
 ```sh
 npm run test:rules
@@ -73,20 +139,4 @@ npm --prefix mobile run typecheck
 npm --prefix mobile run export:all
 ```
 
-For the browser end-to-end check, see the [headless Firefox instructions](docs/demo/README.md#headless-browser-verification).
-
-## Known limitations and roadmap
-
-- **Capture:** OCR expects one receipt or invoice per file and can leave noisy
-  fields for manual review. The MVP handles TND, EUR, and USD. Android auto-SMS
-  needs the development build and permitted bank senders; iOS uses paste.
-- **Security:** The trusted API and its managed key broker can access draft data
-  and unwrap link keys. The local emulators are for synthetic data. For a hosted
-  pilot, keep a persistent wrapping secret in managed storage and deploy the
-  checked-in Firebase rules.
-- **Delivery and accounting:** In-app events persist when OS push is unavailable.
-  Device SMS and push need real-device verification. Charts do not perform FX
-  conversion, reconciliation, or tax reporting.
-- **Next:** Test real-device capture and push receipts, move wrap keys to a
-  managed KMS with rotation and audit logs, improve OCR evidence review, and add
-  bank imports and accountant-ready exports.
+</details>

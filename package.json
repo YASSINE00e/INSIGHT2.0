@@ -2,6 +2,7 @@
   "name": "insight-emulators",
   "private": true,
   "scripts": {
+    "demo": "python3 docs/demo/launch.py",
     "emulators": "firebase emulators:start --project demo-insight",
     "test:rules": "firebase emulators:exec --project demo-insight --only firestore,storage \"node --test tests/firebase/*.test.mjs\"",
     "test:api": "firebase emulators:exec --project demo-insight --only auth,firestore,storage \"cd backend && INSIGHT_TEST_FIREBASE=1 uv run --locked pytest\""

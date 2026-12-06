@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { ArrowRight, Building2 } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, Clock3, Flag, RefreshCw, Search } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { errorText, getClients } from './api';
@@ -40,14 +40,38 @@ export function useClients() {
 
 export function ClientsPage() {
   const { data, pending, error, refresh } = useClients();
+  const [search, setSearch] = useState('');
+  const clients = data?.filter(client => client.displayName.toLowerCase().includes(search.trim().toLowerCase()));
+  const totals = data?.reduce((counts, client) => ({ pending: counts.pending + client.counts.pending,
+    flagged: counts.flagged + client.counts.flagged, approved: counts.approved + client.counts.approved }),
+  { pending: 0, flagged: 0, approved: 0 });
   return <>
-    <div className="section-head"><Heading eyebrow="Portfolio" title="Linked clients">Choose a client to review submissions, explore approved activity, and send feedback.</Heading>
-      <Button variant="secondary" disabled={pending} onClick={refresh}>Refresh clients</Button>
-    </div>
+    <section className="portfolio-head">
+      <Heading eyebrow="Client portfolio" title="Linked clients">See what needs your attention, then open a client to review their activity.</Heading>
+      <Button variant="secondary" loading={pending} onClick={refresh}><RefreshCw size={16} aria-hidden="true" /> Refresh clients</Button>
+    </section>
+    {totals ? <dl className="portfolio-stats" aria-label="Portfolio totals">
+      {([
+        ['Pending review', totals.pending, Clock3, 'warning'],
+        ['Flagged for correction', totals.flagged, Flag, 'error'],
+        ['Approved', totals.approved, CheckCircle2, 'success'],
+      ] as const).map(([label, count, Icon, tone]) => <div className="panel portfolio-stat" key={label}>
+        <span className={`stat-icon notice--${tone}`}><Icon size={19} aria-hidden="true" /></span>
+        <div><dt>{label}</dt><dd>{count}</dd></div>
+      </div>)}
+    </dl> : null}
     {pending && !data ? <Loading label="Loading linked clients…" /> : null}
     {error ? <Notice tone="error">{error}</Notice> : null}
     {data?.length === 0 ? <div className="panel"><Empty title="No active clients">Clients appear here when an administrator assigns an active link.</Empty></div> : null}
-    {data && data.length > 0 ? <section className="client-grid" aria-label="Client portfolios">{data.map(client => <ClientCard key={client.id} client={client} />)}</section> : null}
+    {data && data.length > 0 ? <section className="form-stack" aria-labelledby="portfolio-directory">
+      <div className="section-head portfolio-directory"><div><h2 id="portfolio-directory">Client directory</h2>
+        <p className="muted">{clients?.length} of {data.length} linked</p></div>
+        {data.length > 1 ? <label className="directory-search"><span className="sr-only">Search clients</span>
+          <Search aria-hidden="true" size={17} /><input type="search" placeholder="Search clients" value={search} onChange={event => setSearch(event.target.value)} /></label> : null}
+      </div>
+      {clients?.length ? <div className="client-grid">{clients.map(client => <ClientCard key={client.id} client={client} />)}</div>
+        : <div className="panel"><Empty title="No matching clients" action={<Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>}>Try a different client name.</Empty></div>}
+    </section> : null}
   </>;
 }
 

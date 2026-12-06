@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ChartNoAxesCombined, ClipboardCheck, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { demoMode } from './firebase';
 import { useSession } from './session';
@@ -10,6 +10,7 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [visible, setVisible] = useState(false);
 
   async function enter(useDemo = false) {
     setBusy(true); setError('');
@@ -48,18 +49,26 @@ export function Login() {
           <li><ShieldCheck size={22} aria-hidden="true" /> Work within your assigned client links</li>
         </ul>
       </div>
-      <span className="story-footer">INSIGHT 2.0 · AI for accounting</span>
+      <span className="story-footer">Flowy <span aria-hidden="true">/</span> AI for accounting</span>
     </section>
     <section className="login-form-wrap" aria-label="Accountant sign-in">
       <div className="login-form-card">
-        <p className="eyebrow">Professional access</p><h2>Sign in</h2><p className="muted">Use your accountant account to continue.</p>
+        <span className="login-emblem"><ShieldCheck size={23} aria-hidden="true" /></span>
+        <div><p className="eyebrow">Professional access</p><h2>Sign in</h2><p className="muted">Use your accountant account to continue.</p></div>
         {session.kind === 'checking' ? <Loading label="Checking your session…" /> : null}
         {error && <Notice tone="error">{error}</Notice>}
         {session.kind === 'signed-out' ? <form className="form-stack" onSubmit={submit}>
           <label>Email address<input required type="email" autoComplete="email" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} /></label>
-          <label>Password<input required type="password" autoComplete="current-password" value={password} disabled={busy} onChange={event => setPassword(event.target.value)} /></label>
-          <Button type="submit" loading={busy}>Sign in</Button>
-          {demoMode && <Button variant="secondary" disabled={busy} onClick={() => void enter(true)}>Use demo accountant</Button>}
+          <div className="password-field"><label htmlFor="accountant-password">Password</label><div className="password-input">
+            <input id="accountant-password" required type={visible ? 'text' : 'password'} autoComplete="current-password"
+              value={password} disabled={busy} onChange={event => setPassword(event.target.value)} />
+            <button type="button" className="password-toggle" aria-controls="accountant-password"
+              aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(value => !value)}>
+              {visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+            </button></div></div>
+          <Button type="submit" loading={busy}>Sign in <ArrowRight size={17} aria-hidden="true" /></Button>
+          {demoMode && <div className="login-demo"><p className="muted">Just exploring? Use the sample workspace.</p>
+            <Button variant="secondary" disabled={busy} onClick={() => void enter(true)}>Use demo accountant</Button></div>}
         </form> : null}
         {session.kind === 'blocked' || session.kind === 'unavailable' ? <div className="form-stack">
           <Notice tone="warning">{session.message}</Notice>

@@ -26,7 +26,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setSession({ kind: 'unavailable', message: 'Waiting for Firebase to verify your role. Check your connection.' });
         } else {
           setSession({ kind: 'blocked', message: profile?.role === 'client'
-            ? 'This account is a client account. Open the INSIGHT client app instead.'
+            ? 'This account is a client account. Open the Flowy client app instead.'
             : 'This account has not been set up as an accountant.' });
         }
       }, () => setSession({ kind: 'unavailable', message: 'Could not verify your accountant profile. Check your connection.' }));

@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, LogOut } from 'lucide-react';
+import { BriefcaseBusiness, LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { demoMode } from './firebase';
@@ -19,21 +19,23 @@ export function WorkspaceShell() {
   }
 
   return <div className="workspace">
+    <a href="#main-content" className="skip-link">Skip to main content</a>
     <aside className="rail">
-      <Link to="/" className="brand-link" aria-label="INSIGHT home"><Brand /></Link>
-      <div className="rail-links"><p className="rail-caption">Workspace</p>
+      <Link to="/" className="brand-link" aria-label="Flowy home"><Brand /></Link>
+      <nav className="rail-links" aria-label="Main navigation"><p className="rail-caption">Workspace</p>
         <NavLink to="/" className="rail-link"><BriefcaseBusiness size={18} aria-hidden="true" /> Clients</NavLink>
-      </div>
-      {demoMode ? <div className="rail-foot"><span className="demo-dot" /> Emulator workspace</div> : null}
+      </nav>
+      <div className="rail-foot"><ShieldCheck size={18} aria-hidden="true" /><span>{demoMode ? 'Demo workspace' : 'Accountant workspace'}</span></div>
     </aside>
     <div className="workspace-body">
       <header className="topbar"><span className="topbar-title">Accountant workspace</span>
-        <div className="flex items-center gap-3">
-          <span className="profile-name">{session.name}</span>
+        <div className="profile-controls">
+          <div className="profile-details"><span className="profile-avatar" aria-hidden="true">{session.name.trim().slice(0, 1).toUpperCase()}</span>
+            <span className="profile-name">{session.name}</span></div>
           <Button variant="secondary" loading={pending} onClick={() => void exit()}><LogOut size={15} aria-hidden="true" /> Sign out</Button>
         </div>
       </header>
-      <main className="workspace-content">
+      <main id="main-content" tabIndex={-1} className="workspace-content">
         {fault && <Notice tone="error">{fault}</Notice>}
         <Outlet />
       </main>

@@ -1,20 +1,22 @@
 import type { User } from 'firebase/auth';
 import { collection, onSnapshot, query, where, type DocumentData } from 'firebase/firestore';
 import { ArrowLeft, ChartNoAxesCombined, ClipboardCheck, FilePenLine } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { getLinkKey } from './api';
 import { useClients } from './clients';
 import { importLinkKey, openSubmission, validReviewFields } from './envelope';
 import { db, demoMode } from './firebase';
 import { useSession } from './session';
-import type { Client, Period, ReviewRow } from './types';
+import type { Client, Period, ReviewRow, SummaryDraft } from './types';
 import { Button, Empty, Heading, Loading, Notice } from './ui';
 import './workspace.css';
 
+type EditorDraft = { text: string; feedback: string; source?: { draft: SummaryDraft; period: string } };
 type Workspace = {
   client: Client; user: User; rows: ReviewRow[] | null; cached: boolean; error: string; retry: () => void;
   period: Period; setPeriod: (value: Period) => void;
+  editorDraft: EditorDraft; setEditorDraft: Dispatch<SetStateAction<EditorDraft>>;
 };
 
 export function useWorkspace() { return useOutletContext<Workspace>(); }
@@ -40,6 +42,7 @@ function WorkspaceView({ user, client }: { user: User; client: Client }) {
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const [editorDraft, setEditorDraft] = useState<EditorDraft>({ text: '', feedback: '' });
   const [period, setPeriod] = useState<Period>(() => {
     const today = new Date();
     const year = today.getFullYear(), month = today.getMonth();
@@ -103,18 +106,23 @@ function WorkspaceView({ user, client }: { user: User; client: Client }) {
 
   const retry = () => { setError(''); setAttempt(value => value + 1); };
   return <>
-    <Link to="/" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> All clients</Link>
-    <Heading eyebrow="Client workspace" title={client.displayName}>Review submissions and communicate with this client.</Heading>
-    <nav className="client-tabs" aria-label="Client workspace sections">
+    <header className="panel client-workspace-head">
+      <Link to="/" className="back-link"><ArrowLeft size={16} aria-hidden="true" /> All clients</Link>
+      <div className="client-heading-row">
+        <Heading eyebrow="Client workspace" title={client.displayName}>Review submissions, assess approved activity, and send feedback.</Heading>
+        {rows ? <span className="pill pill--sent">{rows.filter(row => row.status === 'sent').length} pending review</span> : null}
+      </div>
+      <nav className="client-tabs" aria-label="Client workspace sections">
       <NavLink to="review"><ClipboardCheck size={17} aria-hidden="true" /> Review queue</NavLink>
       <NavLink to="insights"><ChartNoAxesCombined size={17} aria-hidden="true" /> Insights</NavLink>
       <NavLink to="summary"><FilePenLine size={17} aria-hidden="true" /> Summary editor</NavLink>
-    </nav>
-    {cached && !error ? <div className="mb-4"><Notice>Showing cached submissions while waiting for Firebase.</Notice></div> : null}
-    {locked ? <div className="mb-4 flex flex-wrap items-center gap-2"><Notice tone="warning">
+      </nav>
+    </header>
+    {cached && !error ? <Notice>Showing cached submissions while waiting for Firebase.</Notice> : null}
+    {locked ? <div className="flex flex-wrap items-center gap-2"><Notice tone="warning">
       {locked} {locked === 1 ? 'entry could' : 'entries could'} not be decrypted. These entries are excluded from review and charts.
     </Notice><Button variant="secondary" onClick={retry}>Retry decryption</Button></div> : null}
-    <Outlet context={{ client, user, rows, cached, error, retry, period, setPeriod } satisfies Workspace} />
+    <Outlet context={{ client, user, rows, cached, error, retry, period, setPeriod, editorDraft, setEditorDraft } satisfies Workspace} />
   </>;
 }
 

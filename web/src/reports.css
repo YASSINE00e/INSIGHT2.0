@@ -5,6 +5,7 @@
 .metric-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
 .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metric dt { color: var(--muted); font-weight: 700; font-size: .8rem; }
+.metric .stat-icon { margin-bottom: .65rem; }
 .metric dd { color: var(--forest); font-weight: 820; font-size: clamp(1rem, 2vw, 1.48rem); line-height: 1.25; margin: .35rem 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chart-card { overflow: hidden; }
 .chart-card h3 { margin-bottom: .12rem; }
@@ -14,4 +15,14 @@
 .category-key li { display: grid; grid-template-columns: .55rem 1fr auto; align-items: center; gap: .5rem; font-size: .78rem; color: var(--muted); }
 .category-key strong { color: var(--ink); }
 .legend-dot { width: .55rem; height: .55rem; border-radius: .2rem; }
+.report-details > summary { font-weight: 740; min-height: 2rem; }
+.report-details[open] > summary { margin-bottom: .75rem; }
+.editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, .45fr); gap: .85rem; align-items: start; }
+.editor-context .period-inputs { display: grid; }
+.editor-context .period-inputs input { min-width: 0; }
+.field-meta { text-align: right; font-size: .75rem; color: var(--muted); padding-top: .3rem; }
+.report-inputs { display: grid; gap: .45rem; margin-top: .5rem; }
+.report-inputs li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; padding: .6rem; border-radius: .55rem; background: var(--paper); font-size: .82rem; }
+.report-inputs li span { color: var(--muted); }
 @media (max-width: 970px) { .charts-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 680px) { .editor-layout { grid-template-columns: minmax(0, 1fr); } }

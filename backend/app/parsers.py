@@ -12,7 +12,7 @@ MERCHANT = re.compile(
     r'\b(?:merchant\s*[:=]|marchand\s*[:=]|chez\s+|chez\s*:\s*|at\s+(?!\d)|\bto\s+(?!\d)|\bfrom\s+(?!\d))'
     r'\s*(.+?)(?=\s+(?:le|on|du|à|at)\s+\d|[;\n|]|,\s+(?:on|le|at|ref|card)\b|\.(?:\s|$)|$)', re.I,
 )
-FINAL_TOTAL = re.compile(r'\b(?:grand total|total ttc|total (?:due|paid)|amount (?:paid|due)|net a payer|montant total)\b')
+FINAL_TOTAL = re.compile(r'\b(?:grand total|total\s*ttc|total (?:due|paid)|amount (?:paid|due)|net a payer|montant total)\b')
 TOTAL = re.compile(r'\btotal\b')
 NON_TOTAL = re.compile(r'\b(?:subtotal|sub[ -]total|sous[ -]total|montant ht|total ht|total tva|tax total)\b')
 NOT_PAID = re.compile(r'\b(?:tva|vat|tax|cash|especes|change|monnaie|balance|solde)\b')
@@ -58,6 +58,8 @@ def parse_sms(text: str) -> FinancialFields:
 
 def parse_receipt(text: str) -> FinancialFields:
     lines = [line.strip() for line in unicodedata.normalize('NFKC', text).splitlines() if line.strip()]
+    # OCR can insert spaces at decimal punctuation (e.g. "49, 300 TND").
+    lines = [re.sub(r'(?<=\d)[ \t]*([,.])[ \t]*(?=\d)', r'\1', line) for line in lines]
     amount, currency, score = None, None, 0
     for label in (FINAL_TOTAL, TOTAL):
         for i, line in enumerate(lines):

@@ -78,6 +78,12 @@ def test_receipt_prioritizes_final_total():
     assert parse_receipt('Café Jasmin\nTVA 2.50 EUR').amount is None
 
 
+def test_receipt_handles_ocr_spacing_around_decimal_separator():
+    text = 'MARCHE ATLAS\nDate: 12/11/2026 16:24\nSUBTOTAL: 22,100 TND\nTOTAL TTC: 49, 300 TND'
+    assert parse_receipt(text).amount == '49.300'
+    assert parse_receipt(text.replace('TOTAL TTC', 'TOTALTTC') + '\nPaid cash: 50,000 TND').amount == '49.300'
+
+
 @pytest.mark.parametrize('filename,mime,merchant,amount,category', [
     ('receipt-papeterie.jpg', 'image/jpeg', 'PAPETERIE JASMIN', '32.500', 'supplies'),
     ('invoice-marche-atlas.pdf', 'application/pdf', 'MARCHE ATLAS', '49.300', 'food'),

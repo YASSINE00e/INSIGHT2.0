@@ -258,3 +258,7 @@ class NotificationEvent(Contract):
     entity_id: str
     created_at: datetime
     read_at: datetime | None = None
+
+
+class PushDevice(Contract):
+    token: Annotated[str, StringConstraints(max_length=255, pattern=r'^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]{8,220}\]$')]

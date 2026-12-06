@@ -113,7 +113,7 @@ class Firebase:
         ref = self.db.document(f'users/{event.recipient_id}/notifications/{event.id}')
         tx.create(ref, _record(event))
 
-    def review(self, client_id: str, accountant_id: str, entry_id: str, decision: ReviewDecision) -> ReviewResult | None:
+    def review(self, client_id: str, accountant_id: str, entry_id: str, decision: ReviewDecision) -> tuple[ReviewResult, NotificationEvent | None] | None:
         ref = self.submissions(client_id).document(entry_id)
         draft_ref = self.transactions(client_id).document(entry_id)
         now = datetime.now(UTC)
@@ -136,14 +136,16 @@ class Firebase:
             fields = {'status': result.status, 'accountantComment': result.accountant_comment, 'updatedAt': now}
             tx.update(ref, fields | {'flagReason': result.flag_reason})
             tx.update(draft_ref, fields)
+            event = None
             if result.status == 'flagged':
-                self._event(tx, NotificationEvent(id=event_id, recipient_id=client_id, kind='transaction_flagged',
-                                                  entity_id=entry_id, created_at=now))
-            return result
+                event = NotificationEvent(id=event_id, recipient_id=client_id, kind='transaction_flagged',
+                                          entity_id=entry_id, created_at=now)
+                self._event(tx, event)
+            return result, event
 
         return apply(self.db.transaction())
 
-    def publish_summary(self, accountant_id: str, request: SummaryPublish) -> Summary:
+    def publish_summary(self, accountant_id: str, request: SummaryPublish) -> tuple[Summary, NotificationEvent]:
         summary = Summary(id=uuid4().hex, accountant_id=accountant_id, created_at=datetime.now(UTC),
                           **request.model_dump())
         event_id = uuid4().hex
@@ -153,9 +155,10 @@ class Firebase:
             self._require_link(summary.client_id, accountant_id, tx)
             ref = self.db.document(f'clients/{summary.client_id}/summaries/{summary.id}')
             tx.create(ref, _record(summary))
-            self._event(tx, NotificationEvent(id=event_id, recipient_id=summary.client_id, kind='summary_published',
-                                              entity_id=summary.id, created_at=summary.created_at))
-            return summary
+            event = NotificationEvent(id=event_id, recipient_id=summary.client_id, kind='summary_published',
+                                      entity_id=summary.id, created_at=summary.created_at)
+            self._event(tx, event)
+            return summary, event
 
         return apply(self.db.transaction())
 

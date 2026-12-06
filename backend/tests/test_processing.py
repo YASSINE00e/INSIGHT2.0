@@ -31,7 +31,7 @@ LOCAL_CONFIG = {
 def llm_config(enabled: bool) -> Settings:
     remote = {'llm_provider': 'openai_compatible', 'llm_base_url': 'https://model.test/v1',
               'llm_api_key': 'test-placeholder', 'llm_model': 'test-model'} if enabled else {'llm_provider': 'disabled'}
-    return Settings(_env_file=None, **LOCAL_CONFIG, **remote)
+    return Settings(_env_file=None, expo_push_enabled=False, **LOCAL_CONFIG, **remote)
 
 
 def receipt(ext: str, text: bool = True) -> bytes:

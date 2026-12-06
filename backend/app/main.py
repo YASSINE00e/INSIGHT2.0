@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -21,10 +21,11 @@ from .firebase import DraftLocked, Firebase, LinkDenied
 from .llm import LLM
 from .models import (
     DeliveryKey, Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkKey, LinkedClient,
-    ReviewDecision, ReviewResult, SmsInput, SmsResult, SmsSource, SubmissionEnvelope, Summary, SummaryDraft,
+    PushDevice, ReviewDecision, ReviewResult, SmsInput, SmsResult, SmsSource, SubmissionEnvelope, Summary, SummaryDraft,
     SummaryPublish, SummaryRequest, Transaction, UploadSource, User,
 )
 from .normalization import duplicate_key
+from .notifications import Notifications
 from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
 from .processing import draft_summary, extract
 
@@ -44,9 +45,14 @@ def key_exchange(request: Request) -> Exchange:
     return request.app.state.exchange
 
 
+def notifications(request: Request) -> Notifications:
+    return request.app.state.notifications
+
+
 Repo = Annotated[Firebase, Depends(repository)]
 Model = Annotated[LLM, Depends(model)]
 Secure = Annotated[Exchange, Depends(key_exchange)]
+Events = Annotated[Notifications, Depends(notifications)]
 
 
 def actor(repo: Repo, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
@@ -98,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.exchange = Exchange(app.state.firebase, settings)
             with httpx.Client(timeout=12) as http:
                 app.state.llm = LLM(settings, http)
+                app.state.notifications = Notifications(app.state.firebase, settings, http)
                 yield
         finally:
             app.state.firebase.close()
@@ -182,18 +189,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post('/accountant/clients/{client_id}/submissions/{entry_id}/decision', response_model=ReviewResult)
     def review(client_id: Identifier, entry_id: Identifier, decision: ReviewDecision,
-               user: Annotated[User, Depends(accountant_only)], repo: Repo):
+               background: BackgroundTasks, user: Annotated[User, Depends(accountant_only)], repo: Repo, events: Events):
         try:
             result = repo.review(client_id, user.id, entry_id, decision)
         except DraftLocked as exc:
             raise HTTPException(409, 'This revision has changed or has already been reviewed.') from exc
         if result is None:
             raise HTTPException(404, 'Submission not found.')
-        return result
+        reviewed, event = result
+        if event:
+            background.add_task(events.push, event)
+        return reviewed
 
     @app.post('/summaries', response_model=Summary, status_code=201)
-    def publish(payload: SummaryPublish, user: Annotated[User, Depends(accountant_only)], repo: Repo):
-        return repo.publish_summary(user.id, payload)
+    def publish(payload: SummaryPublish, background: BackgroundTasks,
+                user: Annotated[User, Depends(accountant_only)], repo: Repo, events: Events):
+        summary, event = repo.publish_summary(user.id, payload)
+        background.add_task(events.push, event)
+        return summary
 
     @app.patch('/transactions/{entry_id}', response_model=Transaction)
     def update_entry(entry_id: Identifier, payload: DraftUpdate, user: Annotated[User, Depends(client_only)], repo: Repo):
@@ -239,5 +252,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         result = exchange.accountant_key(client_id, user.id, version)
         response.headers['Cache-Control'] = 'no-store'
         return result
+
+    @app.post('/notifications/devices', status_code=204)
+    def register_device(device: PushDevice, user: Annotated[User, Depends(client_only)], events: Events):
+        events.bind_device(user.id, device.token)
+
+    @app.post('/notifications/devices/remove', status_code=204)
+    def unregister_device(device: PushDevice, user: Annotated[User, Depends(client_only)], events: Events):
+        events.remove_device(user.id, device.token)
+
+    @app.post('/notifications/{event_id}/read', status_code=204)
+    def acknowledge_event(event_id: Identifier, user: Annotated[User, Depends(client_only)], events: Events):
+        if not events.mark_read(user.id, event_id):
+            raise HTTPException(404, 'Notification not found.')
 
     return app

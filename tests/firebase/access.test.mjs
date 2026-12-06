@@ -32,6 +32,7 @@ before(async () => {
       'clients/client-a/summaries/published': { accountantId: 'accountant-a', text: 'Review complete.' },
       'users/client-a/notifications/event': { recipientId: 'client-a' },
       'linkKeys/client-a/versions/1': { ciphertext: 'fixture' },
+      'pushTokens/test-device': { recipientId: 'client-a', token: 'fixture' },
     };
     for (const [path, data] of Object.entries(records)) await setDoc(doc(admin, path), data);
     await uploadBytes(ref(context.storage(storageBucket), original), Uint8Array.of(1, 2, 3));
@@ -49,6 +50,8 @@ test('private captures, notifications and keys follow the ownership boundary', a
   for (const uid of ['client-b', 'accountant-a', undefined]) await assertFails(getDoc(doc(db(uid), draft)));
   await assertFails(getDoc(doc(db('accountant-a'), event)));
   await assertFails(getDoc(doc(db('accountant-a'), 'linkKeys/client-a/versions/1')));
+  await assertFails(getDoc(doc(db('client-a'), 'pushTokens/test-device')));
+  await assertFails(setDoc(doc(db('client-a'), event), { readAt: new Date(0) }));
   await assertFails(setDoc(doc(db('client-a'), draft), { status: 'approved' }));
   await assertFails(setDoc(doc(db('client-a'), 'users/client-a'), { role: 'accountant' }));
   await assertFails(setDoc(doc(db('client-a'), 'links/client-a'), { accountantId: 'accountant-b', active: true }));

@@ -4,6 +4,7 @@ from base64 import b64decode
 from datetime import UTC, datetime
 from secrets import token_bytes
 
+import httpx
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi.testclient import TestClient
@@ -12,6 +13,8 @@ from pydantic import SecretStr
 
 from app.exchange import PAYLOAD_FIELDS, b64, submission_aad
 from app.main import create_app
+from app.models import NotificationEvent
+from app.notifications import EXPO_PUSH_URL, Notifications
 from app.seed import DEMO_PASSWORD, seed
 from test_firebase_api import token
 from test_processing import SMS, llm_config
@@ -113,3 +116,47 @@ def test_encrypted_submission_resubmission_and_role_bound_key(secured):
         assert rotated['keyVersion'] != context['keyVersion'] and rotated['key'] != context['key']
     finally:
         link.update({'accountantId': 'demo-accountant', 'keyVersion': context['keyVersion']})
+
+
+def test_client_acknowledges_events_and_push_contains_only_the_event_id(secured):
+    repo = secured.app.state.firebase
+    client, accountant = token('client@insight.test'), token('accountant@insight.test')
+    published = secured.post('/summaries', headers=accountant, json={
+        'clientId': 'demo-client', 'period': {'startDate': '2026-11-01', 'endDate': '2026-12-01'},
+        'text': 'Private financial summary.', 'feedback': 'Private accounting notes.',
+    })
+    assert published.status_code == 201, published.text
+    rows = repo.db.collection('users/demo-client/notifications').stream()
+    snapshot = next(row for row in rows if row.get('entityId') == published.json()['id'])
+    event = NotificationEvent.model_validate(snapshot.to_dict())
+    path = f'/notifications/{event.id}/read'
+    assert secured.post(path, headers=accountant).status_code == 403
+    assert secured.post('/notifications/nonexistent/read', headers=client).status_code == 404
+    assert secured.post(path, headers=client).status_code == 204
+    first_read = snapshot.reference.get().get('readAt')
+    assert first_read is not None
+    assert secured.post(path, headers=client).status_code == 204
+    assert snapshot.reference.get().get('readAt') == first_read
+
+    device = {'token': 'ExpoPushToken[INSIGHT_TEST_DEVICE]'}
+    assert secured.post('/notifications/devices', headers=accountant, json=device).status_code == 403
+    assert secured.post('/notifications/devices', headers=client, json={'token': 'invalid'}).status_code == 422
+    assert secured.post('/notifications/devices', headers=client, json=device).status_code == 204
+    calls = []
+
+    def provider(request):
+        assert str(request.url) == EXPO_PUSH_URL
+        body = json.loads(request.content)
+        assert body == [{'to': device['token'], 'title': 'INSIGHT', 'body': 'You have a new accounting update.',
+                         'channelId': 'accounting', 'data': {'eventId': event.id}}]
+        calls.append(body)
+        return httpx.Response(200, json={'data': [{'status': 'error', 'details': {'error': 'DeviceNotRegistered'}}]})
+
+    settings = llm_config(False).model_copy(update={'expo_push_enabled': True})
+    with httpx.Client(transport=httpx.MockTransport(provider)) as http:
+        notifications = Notifications(repo, settings, http)
+        notifications.remove_device('another-client', device['token'])
+        notifications.push(event)
+        notifications.push(event)  # The invalid token was removed; the event persists independently.
+    assert len(calls) == 1 and snapshot.reference.get().exists
+    assert secured.post('/notifications/devices/remove', headers=client, json=device).status_code == 204

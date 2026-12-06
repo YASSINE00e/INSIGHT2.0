@@ -1,4 +1,4 @@
-"""Launch a fresh local INSIGHT demo without using cloud Firebase credentials."""
+"""Launch a fresh local Flowy demo without using cloud Firebase credentials."""
 
 import argparse
 import base64
@@ -139,7 +139,7 @@ def main():
         processes.start('Expo client preview', ['npm', 'run', 'web', '--', '--localhost'], cwd=ROOT / 'mobile', env=mobile)
         urls = ('http://localhost:8081/', 'http://localhost:5173/', 'http://127.0.0.1:8000/health')
         processes.wait_for(lambda: all(reachable(url) for url in urls), 'the API and both web previews', 150)
-        print('\nINSIGHT demo ready\n  Client:     http://localhost:8081\n  Accountant: http://localhost:5173\n'
+        print('\nFlowy demo ready\n  Client:     http://localhost:8081\n  Accountant: http://localhost:5173\n'
               '  API docs:   http://127.0.0.1:8000/docs\n  Script:     docs/demo/README.md\n  Ctrl+C stops all services.', flush=True)
         while True:
             processes.check()

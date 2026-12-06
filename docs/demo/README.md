@@ -1,6 +1,6 @@
-# INSIGHT 2.0: five-minute demo
+# Flowy: five-minute demo
 
-**Opening line:** Clients send financial evidence from several places. INSIGHT
+**Opening line:** Clients send financial evidence from several places. Flowy
 turns that evidence into transactions the client checks before it reaches the
 accountant. The client sees the accountant's feedback; the accountant sees the
 approved financial activity.
@@ -67,7 +67,7 @@ hardware push demo, see [device configuration](../secure-handoff.md#enable-os-pu
 ## Headless browser verification
 
 Start a fresh demo with the default (LLM-disabled) launcher and wait for
-**INSIGHT demo ready**. With Firefox and
+**Flowy demo ready**. With Firefox and
 [geckodriver](https://github.com/mozilla/geckodriver/releases) installed, run:
 
 ```sh

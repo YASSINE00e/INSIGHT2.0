@@ -1,6 +1,8 @@
-# INSIGHT 2.0
+# Flowy
 
-INSIGHT turns bank alerts and messy receipts into accounting records the client
+<img src="web/public/flowy-wordmark.png" alt="Flowy logo" width="160" />
+
+Flowy turns bank alerts and messy receipts into accounting records the client
 can verify. The client captures and confirms each entry in Expo. The accountant
 reviews encrypted submissions in the browser, returns corrections, and sends a
 written summary based on approved activity.

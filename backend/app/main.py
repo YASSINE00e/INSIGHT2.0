@@ -109,7 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             app.state.firebase.close()
 
-    app = FastAPI(title='INSIGHT API', version='1.0.0', lifespan=lifespan)
+    app = FastAPI(title='Flowy API', version='1.0.0', lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=[settings.web_origin, settings.mobile_web_origin],
                        allow_methods=['GET', 'POST', 'PATCH'],
                        allow_headers=['Authorization', 'Content-Type'])

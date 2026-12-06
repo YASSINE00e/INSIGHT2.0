@@ -60,7 +60,7 @@ class Notifications:
             if not tokens:
                 return
             # No merchant, amount, comment, or report text is sent through Expo.
-            messages = [{'to': token, 'title': 'INSIGHT', 'body': 'You have a new accounting update.',
+            messages = [{'to': token, 'title': 'Flowy', 'body': 'You have a new accounting update.',
                          'channelId': 'accounting', 'data': {'eventId': event.id}} for token in tokens]
             secret = self.settings.expo_push_access_token.get_secret_value()
             headers = {'Authorization': f'Bearer {secret}'} if secret else {}

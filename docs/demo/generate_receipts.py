@@ -23,7 +23,7 @@ def render(merchant, total, *, tilt, seed):
                         f'SUBTOTAL: 22,100 TND\nTOTAL TTC: {total} TND',
                         font=ImageFont.load_default(size=39), fill='#292721', spacing=21)
     draw.line((83, 355, 805, 355), fill='#b6ad99', width=2)
-    draw.text((85, 385), 'INSIGHT DEMO - SPECIMEN', fill='#4a483e', font=ImageFont.load_default(size=24))
+    draw.text((85, 385), 'FLOWY DEMO - SPECIMEN', fill='#4a483e', font=ImageFont.load_default(size=24))
     return paper.rotate(tilt, resample=Image.Resampling.BICUBIC, fillcolor='#d5ccbc').filter(ImageFilter.GaussianBlur(.32))
 
 

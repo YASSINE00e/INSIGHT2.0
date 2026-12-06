@@ -147,7 +147,7 @@ def test_client_acknowledges_events_and_push_contains_only_the_event_id(secured)
     def provider(request):
         assert str(request.url) == EXPO_PUSH_URL
         body = json.loads(request.content)
-        assert body == [{'to': device['token'], 'title': 'INSIGHT', 'body': 'You have a new accounting update.',
+        assert body == [{'to': device['token'], 'title': 'Flowy', 'body': 'You have a new accounting update.',
                          'channelId': 'accounting', 'data': {'eventId': event.id}}]
         calls.append(body)
         return httpx.Response(200, json={'data': [{'status': 'error', 'details': {'error': 'DeviceNotRegistered'}}]})

@@ -1,1 +1,1 @@
-"""INSIGHT API."""
+"""Flowy API."""

@@ -70,7 +70,9 @@ export function acknowledgeSummary(user: User, id: string) {
 }
 
 export interface DeliveryKey { clientId: string; accountantId: string; keyVersion: string; revision: number; key: string }
-export type Envelope = Pick<DeliveryKey, 'accountantId' | 'revision' | 'keyVersion'> & { nonce: string; ciphertext: string };
+export type Envelope = Pick<DeliveryKey, 'accountantId' | 'revision' | 'keyVersion'> & {
+  nonce: string; ciphertext: string; shareSource: boolean;
+};
 
 export function deliveryKey(user: User, id: string) {
   return request<DeliveryKey>(user, `/transactions/${encodeURIComponent(id)}/delivery-key`, { method: 'POST' });

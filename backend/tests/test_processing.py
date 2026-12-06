@@ -1,5 +1,6 @@
 import io
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -24,8 +25,10 @@ REPORT = {
     ],
 }
 LOCAL_CONFIG = {
-    'firebase_auth_emulator_host': '127.0.0.1:9099', 'firestore_emulator_host': '127.0.0.1:8080',
-    'firebase_storage_emulator_host': '127.0.0.1:9199', 'ocr_languages': 'eng',
+    'firebase_auth_emulator_host': os.getenv('FIREBASE_AUTH_EMULATOR_HOST', '127.0.0.1:9099'),
+    'firestore_emulator_host': os.getenv('FIRESTORE_EMULATOR_HOST', '127.0.0.1:8080'),
+    'firebase_storage_emulator_host': os.getenv('FIREBASE_STORAGE_EMULATOR_HOST', '127.0.0.1:9199'),
+    'ocr_languages': 'eng',
 }
 
 

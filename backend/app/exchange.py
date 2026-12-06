@@ -117,7 +117,8 @@ class Exchange:
         draft_ref = self.repo.transactions(client_id).document(entry_id)
         ref = self.repo.submissions(client_id).document(entry_id)
         now = datetime.now(UTC)
-        metadata = envelope.model_dump(by_alias=True)
+        # Older clients do not share originals. Omit the default to preserve replay compatibility.
+        metadata = envelope.model_dump(by_alias=True, exclude_defaults=True)
 
         @firestore.transactional
         def apply(tx):

@@ -8,7 +8,8 @@ empty review queue. No LLM or OS push credentials are needed for this walkthroug
    select **Confirm and send securely**. If sending fails, the private draft stays
    confirmed and offers **Retry secure delivery**.
 2. On the accountant web app, open **Lina Ben Salem → Review queue**. The browser
-   decrypts the submission. Inspect it, choose **Request correction**, add a
+   decrypts the submission. Inspect it and use **View original source** to read
+   a bank SMS, preview a receipt image, or download the original PDF. Choose **Request correction**, add a
    reason and a comment, and send the request.
 3. Back on the client, open **Notifications → Open correction**. Fix the entry
    and choose **Confirm correction and send**. The accountant sees revision 2.
@@ -35,8 +36,10 @@ localhost, and only retains the imported keys in memory for the open workspace.
 The trusted backend already holds the private draft for OCR and validation. It
 verifies the envelope against the current confirmed fields during submission
 and discards the decrypted copy. Firestore's shared submission stores the
-ciphertext and review metadata, including the review comment. Raw SMS and source
-document references stay in the client draft. This is managed application-level
+ciphertext and review metadata, including the review comment. The original SMS
+or document stays in private storage and is served over HTTPS on demand only
+to the assigned, actively linked accountant for a revision that shared it when
+sent. Earlier submissions do not automatically gain source access. This is managed application-level
 encryption; the key broker can unwrap keys. Use TLS and a persistent server-side
 wrapping key with real data.
 

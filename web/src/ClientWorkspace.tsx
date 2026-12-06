@@ -129,7 +129,7 @@ function WorkspaceView({ user, client }: { user: User; client: Client }) {
 function toRow(id: string, data: DocumentData, clientId: string, accountantId: string): ReviewRow | null {
   if (data.clientId !== clientId || data.accountantId !== accountantId || !Number.isSafeInteger(data.revision)
     || !['sent', 'approved', 'flagged'].includes(data.status)) return null;
-  return { id, status: data.status, revision: data.revision,
+  return { id, status: data.status, revision: data.revision, shareSource: data.shareSource === true,
     accountantComment: typeof data.accountantComment === 'string' ? data.accountantComment : null,
     flagReason: data.flagReason === 'wrong' || data.flagReason === 'missing' ? data.flagReason : null,
     createdAt: data.createdAt?.toMillis?.() ?? 0, fields: null };

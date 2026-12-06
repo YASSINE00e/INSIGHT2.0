@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { decide, errorText, type Decision } from './api';
 import { FeedState, useWorkspace } from './ClientWorkspace';
 import { useClients } from './clients';
+import { ReviewEvidence } from './ReviewEvidence';
 import { reviewLabels, type FlagReason, type ReviewRow, type ReviewStatus } from './types';
 import { Button, Empty, Notice } from './ui';
 
@@ -83,6 +84,7 @@ export function ReviewQueue() {
 function Status({ row }: { row: ReviewRow }) { return <span className={`pill pill--${row.status}`}>{reviewLabels[row.status]}</span>; }
 
 function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cached: boolean; onClose: () => void; onDecision: (decision: Decision) => Promise<void> }) {
+  const { user, client } = useWorkspace();
   const [flagging, setFlagging] = useState(false);
   const [reason, setReason] = useState<FlagReason>('wrong');
   const [comment, setComment] = useState('');
@@ -119,6 +121,8 @@ function Inspection({ row, cached, onClose, onDecision }: { row: ReviewRow; cach
       <div><dt>Amount</dt><dd>{fields.amount} {fields.currency}</dd></div><div><dt>Date</dt><dd>{fields.date} {fields.time ?? ''}</dd></div>
       <div><dt>Direction</dt><dd>{fields.direction}</dd></div><div><dt>Category</dt><dd>{fields.category}</dd></div>
     </dl> : <Notice tone="warning">The financial details are not available for review yet.</Notice>}
+    {fields ? <ReviewEvidence user={user} clientId={client.id} entryId={row.id} revision={row.revision}
+      source={fields.source} shared={row.shareSource} /> : null}
     {scores.length ? <Notice tone="warning">Low confidence: {scores.map(([field, score]) => `${field} (${Math.round(score * 100)}%)`).join(', ')}.</Notice> : null}
     {row.accountantComment ? <Notice tone="warning">{row.flagReason === 'missing' ? 'Missing information' : 'Correction requested'}: {row.accountantComment}</Notice> : null}
     {error ? <Notice tone="error">{error}</Notice> : null}

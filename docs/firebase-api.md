@@ -50,6 +50,7 @@ English messages and their expected parsed fields.
 | `GET /accountant/clients` | Accountant | `200`, linked client names and counts of pending, flagged, and approved submissions. |
 | `GET /accountant/clients/{clientId}/keys/{version}` | Designated linked accountant | `200`, no-store `{ keyVersion, key }` for local decryption. |
 | `POST /accountant/clients/{clientId}/submissions/{entryId}/decision` | Linked accountant | `200`, updated review metadata. Takes `action` (`approve` or `flag`) and `expectedRevision`; `flag` also takes `reason` (`wrong` or `missing`) and `comment`. `409` means the revision is stale or no longer pending. |
+| `GET /accountant/clients/{clientId}/submissions/{entryId}/source?revision=1` | Assigned accountant with an active link | Original bank SMS as `{ "kind": "sms", "text": "…" }` or original receipt image/PDF as file bytes. Available only for revisions that shared the source on submission. |
 | `POST /summaries/draft` | Linked accountant | `200`, `{ text, feedback, generator, warnings }`. Draft only. |
 | `POST /summaries` | Linked accountant | `201`, the published summary. Takes `{ clientId, period, text, feedback }`. |
 | `POST /summaries/{summaryId}/read` | Owner client | `204`. Records when the summary was first marked read. |

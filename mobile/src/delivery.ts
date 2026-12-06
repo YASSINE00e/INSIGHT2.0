@@ -21,7 +21,7 @@ export async function deliverConfirmed(user: User, entry: Transaction) {
     const sealed = await aesEncryptAsync(utf8(JSON.stringify({ ...toFields(entry), source: entry.source, confidence: entry.confidence })), key, {
       nonce: { bytes: await getRandomBytesAsync(12) }, tagLength: 16, additionalData: utf8(JSON.stringify(binding)),
     });
-    envelope = { accountantId: context.accountantId, revision: context.revision, keyVersion: context.keyVersion,
+    envelope = { accountantId: context.accountantId, revision: context.revision, keyVersion: context.keyVersion, shareSource: true,
       nonce: await sealed.iv('base64'), ciphertext: await sealed.ciphertext({ encoding: 'base64', includeTag: true }) };
   } catch {
     throw new ApiError('Could not encrypt this entry. Use the development build or the localhost preview, then retry secure delivery.');

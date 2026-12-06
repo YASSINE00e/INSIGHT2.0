@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -11,7 +12,7 @@ from google.oauth2.credentials import Credentials
 from .config import Settings
 from .models import (
     Confidence, Document, DraftUpdate, Link, LinkedClient, NotificationEvent,
-    ReviewCounts, ReviewDecision, ReviewResult, Summary, SummaryPublish, Transaction, User,
+    ReviewCounts, ReviewDecision, ReviewResult, SmsSource, Summary, SummaryPublish, Transaction, User,
 )
 from .normalization import duplicate_key
 
@@ -112,6 +113,39 @@ class Firebase:
     def _event(self, tx, event: NotificationEvent):
         ref = self.db.document(f'users/{event.recipient_id}/notifications/{event.id}')
         tx.create(ref, _record(event))
+
+    def review_source(self, client_id: str, accountant_id: str, entry_id: str, revision: int) -> SmsSource | Document | None:
+        @firestore.transactional
+        def read(tx):
+            self._require_link(client_id, accountant_id, tx)
+            row = self.submissions(client_id).document(entry_id).get(transaction=tx).to_dict() or {}
+            if (row.get('clientId') != client_id or row.get('accountantId') != accountant_id
+                or row.get('status') not in ('sent', 'flagged', 'approved')):
+                return None
+            if row.get('revision') != revision:
+                raise DraftLocked
+            if row.get('shareSource') is not True:
+                return None
+
+            # The capture's original is fixed for the entry, including corrected revisions.
+            draft = self.transactions(client_id).document(entry_id).get(transaction=tx).to_dict() or {}
+            source = draft.get('rawSource')
+            if draft.get('clientId') != client_id or not isinstance(source, dict) or source.get('kind') != draft.get('source'):
+                return None
+            if source.get('kind') == 'sms':
+                text = source.get('text')
+                return SmsSource(text=text) if isinstance(text, str) and text else None
+            document_id = source.get('documentId')
+            if source.get('kind') != 'upload' or not isinstance(document_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', document_id):
+                return None
+            directory = f'clients/{client_id}/documents/{document_id}'
+            record = self.db.document(directory).get(transaction=tx).to_dict() or {}
+            if (record.get('id') != document_id or record.get('clientId') != client_id
+                or record.get('storagePath') != f'{directory}/original'):
+                return None
+            return Document.model_validate(record)
+
+        return read(self.db.transaction(read_only=True))
 
     def review(self, client_id: str, accountant_id: str, entry_id: str, decision: ReviewDecision) -> tuple[ReviewResult, NotificationEvent | None] | None:
         ref = self.submissions(client_id).document(entry_id)

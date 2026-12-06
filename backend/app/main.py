@@ -5,14 +5,14 @@ from typing import Annotated
 from uuid import uuid4
 
 import httpx
-from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin import auth
 from firebase_admin.exceptions import FirebaseError
-from google.api_core.exceptions import GoogleAPIError
+from google.api_core.exceptions import GoogleAPIError, NotFound
 from google.auth.exceptions import GoogleAuthError
 
 from .config import Settings
@@ -26,7 +26,7 @@ from .models import (
 )
 from .normalization import duplicate_key
 from .notifications import Notifications
-from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
+from .ocr import IMAGE_MIME, MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
 from .processing import draft_summary, extract
 
 bearer = HTTPBearer(auto_error=False)
@@ -200,6 +200,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if event:
             background.add_task(events.push, event)
         return reviewed
+
+    @app.get('/accountant/clients/{client_id}/submissions/{entry_id}/source')
+    def review_source(client_id: Identifier, entry_id: Identifier, revision: Annotated[int, Query(ge=1, le=2**31 - 1)],
+                      user: Annotated[User, Depends(accountant_only)], repo: Repo) -> Response:
+        unavailable = HTTPException(404, 'No original source is available for this submission.')
+        try:
+            source = repo.review_source(client_id, user.id, entry_id, revision)
+        except DraftLocked as exc:
+            raise HTTPException(409, 'This revision has changed. Reopen the submission to see the latest source.') from exc
+        if source is None:
+            raise unavailable
+        headers = {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}
+        if isinstance(source, SmsSource):
+            return JSONResponse(source.model_dump(), headers=headers)
+        blob = repo.bucket.blob(source.storage_path)
+        try:
+            blob.reload(timeout=8)
+            allowed = {'application/pdf'} if source.type == 'pdf' else set(IMAGE_MIME.values())
+            if blob.content_type not in allowed or blob.size is None or not 0 < blob.size <= MAX_UPLOAD:
+                raise unavailable
+            data = blob.download_as_bytes(timeout=12, if_generation_match=blob.generation)
+        except NotFound as exc:
+            raise unavailable from exc
+        extension = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[blob.content_type]
+        headers['Content-Disposition'] = f'attachment; filename="original-receipt.{extension}"'
+        return Response(data, media_type=blob.content_type, headers=headers)
 
     @app.post('/summaries', response_model=Summary, status_code=201)
     def publish(payload: SummaryPublish, background: BackgroundTasks,

@@ -30,6 +30,9 @@
 .inspection-fields > div { background: var(--paper); border-radius: .66rem; padding: .65rem; min-width: 0; }
 .inspection-fields dt { font-size: .78rem; color: var(--muted); font-weight: 700; }
 .inspection-fields dd { margin: .25rem 0 0; font-weight: 750; text-transform: capitalize; overflow-wrap: anywhere; }
+.review-evidence { display: grid; gap: .65rem; padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; color: var(--ink); }
+.review-evidence-message { padding: .7rem; border-radius: .5rem; background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-evidence-image { display: block; max-width: 100%; max-height: 300px; object-fit: contain; justify-self: start; border: 1px solid var(--line); border-radius: .55rem; }
 @media (max-width: 960px) {
   .review-table .expanded-column { display: none; }
   .compact-meta, .compact-status { display: block; margin-top: .25rem; }

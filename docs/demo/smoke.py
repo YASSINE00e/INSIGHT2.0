@@ -134,6 +134,8 @@ def demo(browser):
     browser.click('Open Lina Ben Salem')
     browser.click('Inspect City Taxi')
     browser.text('12.99 USD')
+    browser.click('View original source')
+    browser.text('Demo Bank: Payment of USD 12.99')
     browser.click('Request correction')
     comment = 'Change the taxi total to 14.25 USD.'
     browser.fill('Comment for the client', comment)
@@ -155,6 +157,9 @@ def demo(browser):
         if merchant == 'City Taxi':
             browser.text('REVISION 2')
             browser.text('14.25 USD')
+        if merchant in ('PAPETERIE JASMIN', 'MARCHE ATLAS'):
+            browser.click('View original source')
+            browser.text('Download original image' if merchant == 'PAPETERIE JASMIN' else 'Download original PDF')
         browser.click('Approve entry')
         browser.text(f'{merchant} approved.')
     browser.click('Insights')

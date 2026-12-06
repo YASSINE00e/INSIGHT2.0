@@ -137,6 +137,7 @@ class SubmissionEnvelope(Contract):
     key_version: Identifier
     nonce: Annotated[str, StringConstraints(pattern=r'^[A-Za-z0-9+/]{16}$')]
     ciphertext: Annotated[str, StringConstraints(min_length=24, max_length=11000, pattern=r'^[A-Za-z0-9+/]+={0,2}$')]
+    share_source: Annotated[bool, Field(strict=True)] = False
 
 
 class SmsSource(Contract):

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.seed import DEMO_PASSWORD, seed, seed_accountant_fixtures
-from test_processing import REPORT, SMS, llm_config, receipt
+from test_processing import LOCAL_CONFIG, REPORT, SMS, llm_config, receipt
 
 pytestmark = pytest.mark.skipif(os.getenv('INSIGHT_TEST_FIREBASE') != '1', reason='Run with Firebase emulators')
 
@@ -19,7 +19,8 @@ def api():
 
 
 def token(email):
-    response = httpx.post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key',
+    host = LOCAL_CONFIG['firebase_auth_emulator_host']
+    response = httpx.post(f'http://{host}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key',
                           json={'email': email, 'password': DEMO_PASSWORD, 'returnSecureToken': True})
     response.raise_for_status()
     return {'Authorization': f'Bearer {response.json()["idToken"]}'}

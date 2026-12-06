@@ -69,7 +69,8 @@ Each transaction has `id`, `clientId`, `source` (`sms` or `upload`), `date`,
 can be `null` in drafts. Represent the positive `amount` as a decimal string,
 e.g. `"42.500"` for TND and `"42.50"` for EUR or USD. Convert to integer minor
 units before summing. Keep raw SMS text and source references in the private
-draft; the encrypted review payload contains the financial fields, source type,
+draft; a submission that shares its source allows the assigned accountant to
+retrieve it through the revision-scoped review API. The encrypted review payload contains the financial fields, source type,
 and confidence scores. Workflow fields such as status, timestamps, revision,
 and review comment travel in the authorized submission record.
 

@@ -26,6 +26,7 @@ export interface ReviewRow {
   id: string;
   status: ReviewStatus;
   revision: number;
+  shareSource: boolean;
   accountantComment: string | null;
   flagReason: FlagReason | null;
   createdAt: number;

@@ -137,7 +137,8 @@ function Editor({ entry, user }: { entry: Transaction; user: User }) {
       <Body>{entry.rawSource.text}</Body></Card> : null}
     {failure ? <Notice tone="error">{failure}</Notice> : null}
     {result ? <Notice tone={status === 'rejected' ? 'neutral' : 'success'}>{result}</Notice> : null}
-    {editable ? <Card emphasized><SectionTitle>Review decision</SectionTitle><Body>Confirm to encrypt and send this entry to your linked accountant.</Body>
+    {editable ? <Card emphasized><SectionTitle>Review decision</SectionTitle>
+      <Body>Sending encrypts the transaction fields and shares the original {entry.source === 'sms' ? 'bank SMS' : 'receipt or invoice'} with your linked accountant for review.</Body>
       {canRetry ? <Button label={busy === 'send' ? 'Encrypting and sending…' : 'Retry secure delivery'} icon="lock" busy={busy === 'send'}
         disabled={!!busy} onPress={() => { if (savedForDelivery) void send(savedForDelivery); }} />
         : <Button label={busy === 'send' ? 'Encrypting and sending…' : status === 'flagged' ? 'Confirm correction and send' : 'Confirm and send securely'} icon="lock"

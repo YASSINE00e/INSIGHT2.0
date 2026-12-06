@@ -7,11 +7,11 @@ export class ApiError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
 }
 
-async function request<T>(user: User, path: string, init: RequestInit): Promise<T> {
+async function request<T>(user: User, path: string, init: RequestInit, timeout = 25_000): Promise<T> {
   if (!apiBase || (!demoMode && !apiBase.startsWith('https://'))) throw new ApiError('A secure API URL is required.');
   const token = await user.getIdToken().catch(() => { throw new ApiError('Could not refresh sign-in. Check your connection.'); });
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 135_000);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await fetch(`${apiBase}${path}`, {
       ...init, signal: controller.signal, headers: { ...init.headers, Authorization: `Bearer ${token}` },
@@ -55,7 +55,7 @@ export async function processReceipt(user: User, receipt: ReceiptFile) {
     form.append('file', { uri: receipt.uri, name: receipt.name, type: receipt.type } as unknown as Blob);
   }
   return request<{ document: { processingStatus: 'complete' | 'failed' }; transactions: Transaction[]; warnings: string[] }>(
-    user, '/documents/process', { method: 'POST', body: form },
+    user, '/documents/process', { method: 'POST', body: form }, 135_000,
   );
 }
 
@@ -67,6 +67,30 @@ export function updateEntry(user: User, id: string, action: ReviewAction, fields
 
 export function acknowledgeSummary(user: User, id: string) {
   return request<void>(user, `/summaries/${encodeURIComponent(id)}/read`, { method: 'POST' });
+}
+
+export interface DeliveryKey { clientId: string; accountantId: string; keyVersion: string; revision: number; key: string }
+export type Envelope = Pick<DeliveryKey, 'accountantId' | 'revision' | 'keyVersion'> & { nonce: string; ciphertext: string };
+
+export function deliveryKey(user: User, id: string) {
+  return request<DeliveryKey>(user, `/transactions/${encodeURIComponent(id)}/delivery-key`, { method: 'POST' });
+}
+
+export function submitEnvelope(user: User, id: string, envelope: Envelope) {
+  return request<{ status: 'sent' | 'approved' | 'flagged'; revision: number }>(user,
+    `/transactions/${encodeURIComponent(id)}/submit`, json('POST', envelope));
+}
+
+export function markEventRead(user: User, id: string) {
+  return request<void>(user, `/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' });
+}
+
+export function bindPushDevice(user: User, token: string) {
+  return request<void>(user, '/notifications/devices', json('POST', { token }));
+}
+
+export function removePushDevice(user: User, token: string) {
+  return request<void>(user, '/notifications/devices/remove', json('POST', { token }), 3500);
 }
 
 export function errorMessage(error: unknown) {

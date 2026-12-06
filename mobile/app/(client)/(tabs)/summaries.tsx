@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import type { User } from 'firebase/auth';
 import { acknowledgeSummary, errorMessage } from '@/api';
 import { useSession } from '@/auth';
@@ -14,6 +15,8 @@ export default function Summaries() {
 
 function SummaryList({ user }: { user: User }) {
   const summaries = useClientRows<Summary>(user.uid, 'summaries');
+  const { highlight } = useLocalSearchParams<{ highlight?: string }>();
+  const rows = highlight ? [...(summaries.data ?? [])].sort((a, b) => Number(b.id === highlight) - Number(a.id === highlight)) : summaries.data;
   return <Page label="INSIGHT / Correspondence" title="Summaries"
     subtitle="Read the reports and recommendations your accountant has sent you.">
     {summaries.loading ? <Loading label="Loading summaries…" /> : null}
@@ -21,11 +24,11 @@ function SummaryList({ user }: { user: User }) {
     {summaries.error ? <Card><Notice tone="error">{summaries.error}</Notice><Button label="Retry" onPress={summaries.retry} /></Card> : null}
     {summaries.data?.length === 0 ? <Card><SectionTitle>No summaries sent yet</SectionTitle>
       <Body>Published summaries and feedback will appear here.</Body></Card> : null}
-    {summaries.data?.map(summary => <SummaryCard key={summary.id} user={user} summary={summary} />)}
+    {rows?.map(summary => <SummaryCard key={summary.id} user={user} summary={summary} selected={highlight === summary.id} />)}
   </Page>;
 }
 
-function SummaryCard({ user, summary }: { user: User; summary: Summary }) {
+function SummaryCard({ user, summary, selected }: { user: User; summary: Summary; selected: boolean }) {
   const [busy, setBusy] = useState(false);
   const [marked, setMarked] = useState(false);
   const [error, setError] = useState('');
@@ -44,6 +47,7 @@ function SummaryCard({ user, summary }: { user: User; summary: Summary }) {
   end.setUTCDate(end.getUTCDate() - 1);
   const lastDay = Number.isNaN(end.getTime()) ? summary.period.endDate : end.toISOString().slice(0, 10);
   return <Card>
+    {selected ? <Chip label="Opened from notification" tone="info" /> : null}
     <Row><SectionTitle>{summary.period.startDate} – {lastDay}</SectionTitle><Chip label={read ? 'Read' : 'New'} tone={read ? 'neutral' : 'success'} /></Row>
     <Body>{summary.text}</Body>
     {summary.feedback ? <><SectionTitle>Feedback</SectionTitle><Body>{summary.feedback}</Body></> : null}

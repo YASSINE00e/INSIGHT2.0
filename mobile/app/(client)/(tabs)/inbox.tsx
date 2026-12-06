@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { useSession } from '@/auth';
 import type { Transaction } from '@/domain';
 import { EntryCard } from '@/entry-card';
+import { useNotificationFeed } from '@/notifications';
 import { useClientRows } from '@/replica';
 import { Body, Button, Card, Chip, Loading, Notice, Page, Row, SectionTitle } from '@/ui';
 
@@ -12,6 +14,8 @@ export default function Inbox() {
 }
 
 function ClientInbox({ uid, name, logout }: { uid: string; name: string; logout: () => Promise<void> }) {
+  const router = useRouter();
+  const unread = useNotificationFeed()?.unread ?? 0;
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const inbox = useClientRows<Transaction>(uid, 'transactions');
@@ -26,6 +30,7 @@ function ClientInbox({ uid, name, logout }: { uid: string; name: string; logout:
   }
 
   return <Page label="INSIGHT / Inbox" title="Transaction inbox" subtitle={`Welcome, ${name}. Check each capture before it moves forward.`}>
+    <Button label={unread ? `Notifications (${unread} unread)` : 'Notifications'} variant="secondary" onPress={() => router.push('/notifications')} />
     {inbox.loading ? <Loading label="Getting your transactions…" /> : null}
     {inbox.cached ? <Notice tone="info">Showing cached data while waiting for Firebase.</Notice> : null}
     {inbox.error ? <Card><Notice tone="error">{inbox.error}</Notice><Button label="Retry" onPress={inbox.retry} /></Card> : null}

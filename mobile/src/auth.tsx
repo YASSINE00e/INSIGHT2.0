@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } fr
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth } from './auth-instance';
 import { db } from './firebase';
+import { disableDevicePush } from './device-push';
 import { clearAutoCapture } from './sms-auto';
 
 type Session =
@@ -50,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ...session,
     login: async (email, password) => { await signInWithEmailAndPassword(auth, email.trim(), password); },
     logout: async () => {
-      if (auth.currentUser) await clearAutoCapture(auth.currentUser.uid);
+      if (auth.currentUser) await Promise.allSettled([clearAutoCapture(auth.currentUser.uid), disableDevicePush(auth.currentUser)]);
       await signOut(auth);
     },
     retry: () => { setSession({ state: 'loading' }); setAttempt(value => value + 1); },

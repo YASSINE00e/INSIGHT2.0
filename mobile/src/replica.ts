@@ -47,3 +47,13 @@ export function useClientEntry<T>(uid: string, id: string) {
   }, [uid, id]);
   return useReplica(`${uid}:${id}`, listen);
 }
+
+export function useUserEvents<T>(uid: string) {
+  const listen = useCallback<Listen<T[]>>((update, fail) => onSnapshot(
+    query(collection(db, 'users', uid, 'notifications'), orderBy('createdAt', 'desc')),
+    { includeMetadataChanges: true },
+    snapshot => update({ value: snapshot.docs.map(row => ({ ...row.data(), id: row.id }) as T),
+      fromCache: snapshot.metadata.fromCache }), fail,
+  ), [uid]);
+  return useReplica(`${uid}:notifications`, listen);
+}

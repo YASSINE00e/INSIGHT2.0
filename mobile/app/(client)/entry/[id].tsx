@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { errorMessage, updateEntry, type ReviewAction } from '@/api';
 import { useSession } from '@/auth';
+import { deliverConfirmed } from '@/delivery';
 import { categories, currencies, directions, statusStyle, type EntryFields, type Transaction } from '@/domain';
 import { useClientEntry } from '@/replica';
 import { normalizeFields, toFields } from '@/review';
@@ -40,15 +41,30 @@ function ReviewEntry({ user, id }: { user: User; id: string }) {
 
 function Editor({ entry, user }: { entry: Transaction; user: User }) {
   const [fields, setFields] = useState(() => toFields(entry));
-  const [busy, setBusy] = useState<ReviewAction>();
+  const [busy, setBusy] = useState<ReviewAction | 'send'>();
   const [errors, setErrors] = useState<Partial<Record<keyof EntryFields, string>>>({});
   const [failure, setFailure] = useState('');
   const [result, setResult] = useState('');
   const [askReject, setAskReject] = useState(false);
+  const [confirmedDraft, setConfirmedDraft] = useState<Transaction>();
   const [localStatus, setLocalStatus] = useState<{ before: Transaction; value: Transaction['status'] }>();
   const status = localStatus?.before === entry ? localStatus.value : entry.status;
   const editable = status === 'pending_client' || status === 'flagged' || status === 'confirmed';
   const [label, tone] = statusStyle[status];
+  const savedForDelivery = entry.status === 'confirmed' ? entry : confirmedDraft;
+  const canRetry = status === 'confirmed' && savedForDelivery && JSON.stringify(fields) === JSON.stringify(toFields(savedForDelivery));
+
+  async function send(saved: Transaction) {
+    setBusy('send'); setFailure(''); setResult('');
+    try {
+      const receipt = await deliverConfirmed(user, saved);
+      setLocalStatus({ before: entry, value: receipt.status });
+      setResult(`Encrypted entry sent to your accountant · revision ${receipt.revision}.`);
+    } catch (cause) {
+      setFailure(errorMessage(cause));
+      setResult('Your confirmation was saved. You can retry secure delivery.');
+    } finally { setBusy(undefined); }
+  }
 
   function edit<K extends keyof EntryFields>(key: K, value: EntryFields[K]) {
     setFields(previous => ({ ...previous, [key]: value }));
@@ -72,8 +88,8 @@ function Editor({ entry, user }: { entry: Transaction; user: User }) {
       setFields(toFields(saved));
       setLocalStatus({ before: entry, value: saved.status });
       setAskReject(false);
-      setResult(action === 'confirm' ? 'Confirmed. This entry is ready for secure delivery.'
-        : action === 'reject' ? 'Rejected. This entry will not go to your accountant.' : 'Draft saved.');
+      if (action === 'confirm') { setConfirmedDraft(saved); await send(saved); }
+      else setResult(action === 'reject' ? 'Rejected. This entry will not go to your accountant.' : 'Draft saved.');
     } catch (cause) { setFailure(errorMessage(cause)); }
     finally { setBusy(undefined); }
   }
@@ -118,8 +134,10 @@ function Editor({ entry, user }: { entry: Transaction; user: User }) {
     {failure ? <Notice tone="error">{failure}</Notice> : null}
     {result ? <Notice tone={status === 'rejected' ? 'neutral' : 'success'}>{result}</Notice> : null}
     {editable ? <Card>
-      <Button label={status === 'flagged' ? 'Confirm correction' : 'Confirm transaction'} busy={busy === 'confirm'}
-        disabled={!!busy} onPress={() => void persist('confirm')} />
+      {canRetry ? <Button label={busy === 'send' ? 'Encrypting and sending…' : 'Retry secure delivery'} busy={busy === 'send'}
+        disabled={!!busy} onPress={() => { if (savedForDelivery) void send(savedForDelivery); }} />
+        : <Button label={busy === 'send' ? 'Encrypting and sending…' : status === 'flagged' ? 'Confirm correction and send' : 'Confirm and send securely'}
+          busy={busy === 'confirm' || busy === 'send'} disabled={!!busy} onPress={() => void persist('confirm')} />}
       <Button label="Save draft" variant="secondary" busy={busy === 'save'} disabled={!!busy} onPress={() => void persist('save')} />
       {askReject ? <><Notice tone="warning">Rejecting removes this entry from your review queue.</Notice>
         <Button label="Yes, reject" variant="danger" busy={busy === 'reject'} disabled={!!busy} onPress={() => void persist('reject')} />

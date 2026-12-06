@@ -38,6 +38,15 @@ export interface Summary {
   createdAt: unknown;
 }
 
+export interface NotificationEvent {
+  id: string;
+  recipientId: string;
+  kind: 'transaction_flagged' | 'summary_published';
+  entityId: string;
+  createdAt: unknown;
+  readAt: unknown | null;
+}
+
 export const statusStyle = {
   pending_client: ['Needs review', 'warning'], confirmed: ['Confirmed', 'info'], sent: ['Sent', 'info'],
   approved: ['Approved', 'success'], flagged: ['Needs correction', 'error'], rejected: ['Rejected', 'neutral'],

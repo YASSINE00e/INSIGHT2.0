@@ -1,5 +1,6 @@
 import { Redirect, Stack } from 'expo-router';
 import { useSession } from '@/auth';
+import { NotificationProvider } from '@/notifications';
 import { SmsAutoProvider } from '@/sms-auto';
 import { Loading, Page } from '@/ui';
 
@@ -8,6 +9,6 @@ export default function ClientLayout() {
   if (session.state === 'loading') return <Page label="INSIGHT" title="Client workspace"><Loading /></Page>;
   if (session.state !== 'client') return <Redirect href="/" />;
   return <SmsAutoProvider key={session.user.uid} user={session.user}>
-    <Stack screenOptions={{ headerShown: false }} />
+    <NotificationProvider user={session.user}><Stack screenOptions={{ headerShown: false }} /></NotificationProvider>
   </SmsAutoProvider>;
 }

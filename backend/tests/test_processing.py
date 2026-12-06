@@ -15,6 +15,7 @@ from app.parsers import parse_receipt, parse_sms
 from app.processing import draft_summary, extract
 
 SMS = json.loads((Path(__file__).parent / 'fixtures' / 'sms.json').read_text())
+DEMO_RECEIPTS = Path(__file__).resolve().parents[2] / 'docs' / 'demo' / 'receipts'
 REPORT = {
     'clientId': 'demo-client', 'period': {'startDate': '2026-11-01', 'endDate': '2026-12-01'},
     'aggregates': [
@@ -77,13 +78,16 @@ def test_receipt_prioritizes_final_total():
     assert parse_receipt('Café Jasmin\nTVA 2.50 EUR').amount is None
 
 
-@pytest.mark.parametrize('ext,mime', [('JPEG', 'image/jpeg'), ('PDF', 'application/pdf')])
-def test_real_ocr_reads_receipt_images_and_pdfs(ext, mime):
-    result = scan_document(receipt(ext), 'eng')
+@pytest.mark.parametrize('filename,mime,merchant,amount,category', [
+    ('receipt-papeterie.jpg', 'image/jpeg', 'PAPETERIE JASMIN', '32.500', 'supplies'),
+    ('invoice-marche-atlas.pdf', 'application/pdf', 'MARCHE ATLAS', '49.300', 'food'),
+])
+def test_real_ocr_reads_shipped_demo_receipts(filename, mime, merchant, amount, category):
+    result = scan_document((DEMO_RECEIPTS / filename).read_bytes(), 'eng')
     parsed = parse_receipt(result.text)
     assert result.mime == mime
-    assert (parsed.amount, parsed.currency, parsed.merchant, parsed.category) == (
-        '42.500', 'TND', 'PAPETERIE JASMIN', 'supplies')
+    assert (parsed.amount, parsed.currency, parsed.merchant, parsed.category) == (amount, 'TND', merchant, category)
+    assert parsed.date.isoformat() == '2026-11-12'
 
 
 def test_unreadable_receipt_can_be_completed_manually():

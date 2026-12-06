@@ -1,3 +1,4 @@
+from base64 import b64decode
 from pathlib import Path
 from typing import Literal
 
@@ -21,6 +22,9 @@ class Settings(BaseSettings):
     llm_model: str = ''
     llm_api_key: SecretStr = SecretStr('')
     ocr_languages: str = 'fra+eng'
+    link_key_wrapping_key: SecretStr = SecretStr('')
+    expo_push_enabled: bool = False
+    expo_push_access_token: SecretStr = SecretStr('')
 
     @property
     def emulator(self) -> bool:
@@ -35,4 +39,10 @@ class Settings(BaseSettings):
             self.llm_base_url.startswith('https://') and self.llm_model and self.llm_api_key.get_secret_value()
         ):
             raise ValueError('Remote LLM requires an HTTPS base URL, model and API key')
+        if key := self.link_key_wrapping_key.get_secret_value():
+            try:
+                if len(b64decode(key, validate=True)) != 32:
+                    raise ValueError
+            except ValueError:
+                raise ValueError('LINK_KEY_WRAPPING_KEY must be a base64-encoded 32-byte key') from None
         return self

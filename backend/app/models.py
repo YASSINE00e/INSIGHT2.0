@@ -34,6 +34,7 @@ class Link(Contract):
     accountant_id: str
     active: bool
     created_at: datetime
+    key_version: Identifier | None = None
 
 
 class Confidence(Contract):
@@ -117,6 +118,25 @@ class ReviewResult(Contract):
     accountant_comment: str | None = None
     flag_reason: FlagReason | None = None
     updated_at: datetime
+
+
+class LinkKey(Contract):
+    key_version: Identifier
+    key: str
+
+
+class DeliveryKey(LinkKey):
+    client_id: Identifier
+    accountant_id: Identifier
+    revision: Annotated[int, Field(strict=True, ge=1, le=2**31 - 1)]
+
+
+class SubmissionEnvelope(Contract):
+    accountant_id: Identifier
+    revision: Annotated[int, Field(strict=True, ge=1, le=2**31 - 1)]
+    key_version: Identifier
+    nonce: Annotated[str, StringConstraints(pattern=r'^[A-Za-z0-9+/]{16}$')]
+    ciphertext: Annotated[str, StringConstraints(min_length=24, max_length=11000, pattern=r'^[A-Za-z0-9+/]+={0,2}$')]
 
 
 class SmsSource(Contract):

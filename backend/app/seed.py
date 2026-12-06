@@ -26,7 +26,9 @@ def seed(firebase: Firebase):
         user = User(id=uid, display_name=name, role=role, created_at=now)
         firebase.db.collection('users').document(uid).set(_record(user))
     link = Link(client_id='demo-client', accountant_id='demo-accountant', active=True, created_at=now)
-    firebase.db.collection('links').document(link.client_id).set(_record(link))
+    ref = firebase.db.collection('links').document(link.client_id)
+    if not ref.get().exists:
+        ref.create(_record(link))
 
 
 def seed_mobile_fixtures(firebase: Firebase):

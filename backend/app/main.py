@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -16,12 +16,13 @@ from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 
 from .config import Settings
+from .exchange import Exchange, ExchangeUnavailable, InvalidEnvelope
 from .firebase import DraftLocked, Firebase, LinkDenied
 from .llm import LLM
 from .models import (
-    Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkedClient, ReviewDecision,
-    ReviewResult, SmsInput, SmsResult, SmsSource, Summary, SummaryDraft, SummaryPublish, SummaryRequest,
-    Transaction, UploadSource, User,
+    DeliveryKey, Document, DocumentResult, DraftUpdate, FinancialFields, Identifier, LinkKey, LinkedClient,
+    ReviewDecision, ReviewResult, SmsInput, SmsResult, SmsSource, SubmissionEnvelope, Summary, SummaryDraft,
+    SummaryPublish, SummaryRequest, Transaction, UploadSource, User,
 )
 from .normalization import duplicate_key
 from .ocr import MAX_UPLOAD, InvalidDocument, OCRUnavailable, scan_document
@@ -39,8 +40,13 @@ def model(request: Request) -> LLM:
     return request.app.state.llm
 
 
+def key_exchange(request: Request) -> Exchange:
+    return request.app.state.exchange
+
+
 Repo = Annotated[Firebase, Depends(repository)]
 Model = Annotated[LLM, Depends(model)]
+Secure = Annotated[Exchange, Depends(key_exchange)]
 
 
 def actor(repo: Repo, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
@@ -89,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.firebase = Firebase(settings)
         try:
+            app.state.exchange = Exchange(app.state.firebase, settings)
             with httpx.Client(timeout=12) as http:
                 app.state.llm = LLM(settings, http)
                 yield
@@ -117,6 +124,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(LinkDenied)
     async def link_denied(request, exc):
         return JSONResponse(status_code=403, content={'detail': 'You do not have access to this client.'})
+
+    @app.exception_handler(ExchangeUnavailable)
+    async def exchange_unavailable(request, exc):
+        return JSONResponse(status_code=503, content={'detail': 'Secure delivery is not configured or is unavailable.'})
+
+    @app.exception_handler(InvalidEnvelope)
+    async def invalid_envelope(request, exc):
+        return JSONResponse(status_code=422, content={'detail': 'The encrypted data did not match the confirmed draft. Reload and retry.'})
 
     @app.get('/health')
     def health():
@@ -194,5 +209,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def acknowledge_summary(summary_id: Identifier, user: Annotated[User, Depends(client_only)], repo: Repo):
         if not repo.mark_summary_read(user.id, summary_id):
             raise HTTPException(404, 'Summary not found.')
+
+    @app.post('/transactions/{entry_id}/delivery-key', response_model=DeliveryKey)
+    def prepare_delivery(entry_id: Identifier, response: Response,
+                         user: Annotated[User, Depends(client_only)], exchange: Secure):
+        try:
+            result = exchange.prepare(user.id, entry_id)
+        except DraftLocked as exc:
+            raise HTTPException(409, 'Only confirmed entries are ready to send. Refresh your inbox.') from exc
+        if result is None:
+            raise HTTPException(404, 'Entry not found.')
+        response.headers['Cache-Control'] = 'no-store'
+        return result
+
+    @app.post('/transactions/{entry_id}/submit', response_model=ReviewResult)
+    def submit_entry(entry_id: Identifier, envelope: SubmissionEnvelope,
+                     user: Annotated[User, Depends(client_only)], exchange: Secure):
+        try:
+            result = exchange.submit(user.id, entry_id, envelope)
+        except DraftLocked as exc:
+            raise HTTPException(409, 'This draft, revision or link has changed. Refresh and try again.') from exc
+        if result is None:
+            raise HTTPException(404, 'Entry not found.')
+        return result
+
+    @app.get('/accountant/clients/{client_id}/keys/{version}', response_model=LinkKey)
+    def open_key(client_id: Identifier, version: Identifier, response: Response,
+                 user: Annotated[User, Depends(accountant_only)], exchange: Secure):
+        result = exchange.accountant_key(client_id, user.id, version)
+        response.headers['Cache-Control'] = 'no-store'
+        return result
 
     return app
